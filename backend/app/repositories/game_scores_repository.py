@@ -4,6 +4,8 @@ import logging
 from typing import Optional
 from uuid import UUID
 
+from app.core.offload import offload_io
+from app.core.scope import ENABLED_GAMES
 from app.services.supabase_service import supabase_service
 
 logger = logging.getLogger(__name__)
@@ -18,6 +20,7 @@ RECORD_COLUMNS = (
 )
 
 
+@offload_io
 class GameScoresRepository:
     """Acceso a game_scores. Usa la clave administrativa solo desde el backend."""
 
@@ -59,6 +62,7 @@ class GameScoresRepository:
             .table(TABLE)
             .select(RECORD_COLUMNS)
             .eq("player_id", str(player_id))
+            .in_("game_slug", list(ENABLED_GAMES))
             .order("created_at", desc=True)
             .range(offset, offset + limit - 1)
             .execute()
@@ -72,6 +76,7 @@ class GameScoresRepository:
             .table(TABLE)
             .select("game_slug,difficulty,score,created_at")
             .eq("player_id", str(player_id))
+            .in_("game_slug", list(ENABLED_GAMES))
             .order("score", desc=True)
             .order("created_at", desc=False)
             .limit(limit)

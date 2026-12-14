@@ -165,7 +165,13 @@ describe('AuthProvider', () => {
 
     await waitFor(() => expect(result).toEqual({ ok: true, needsConfirmation: true }));
     expect(h.client.auth.signUp).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'ana@example.com', options: { data: { display_name: 'Ana' } } }),
+      expect.objectContaining({
+        email: 'ana@example.com',
+        options: {
+          data: { display_name: 'Ana' },
+          emailRedirectTo: `${window.location.origin}/cuenta`,
+        },
+      }),
     );
     expect(JSON.parse(window.sessionStorage.getItem('raices-pending-roles') ?? '{}')).toEqual({
       email: 'ana@example.com',

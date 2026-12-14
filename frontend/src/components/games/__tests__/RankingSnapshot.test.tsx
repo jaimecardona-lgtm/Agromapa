@@ -12,8 +12,8 @@ vi.mock('@/services/rankings', async (importOriginal) => {
 
 const MINE = {
   has_scores: true,
-  best: { cosechas: 770, 'eco-puzzle': 900, 'cazadores-residuos': 820 },
-  general: 2490,
+  best: { cosechas: 770 },
+  general: 770,
   territory: { department_code: '76', department_name: 'Valle del Cauca', municipality_code: '76890', municipality_name: 'Yotoco' },
   positions: { national: { rank: 102, of: 400 }, department: { rank: 18, of: 90 }, municipality: { rank: 2, of: 12 } },
   missing_territory: [],
@@ -37,7 +37,7 @@ describe('resultado de partida con cuenta', () => {
   it('muestra puntaje obtenido, mejor personal y posición municipal', async () => {
     renderSnapshot('authenticated');
 
-    expect(await screen.findByText('Ranking municipal (general):')).toBeInTheDocument();
+    expect(await screen.findByText('Ranking municipal (Cosechas):')).toBeInTheDocument();
     const section = screen.getByRole('region', { name: 'Tu resultado en el ranking' });
     expect(section).toHaveTextContent('Puntaje obtenido: 740');
     expect(section).toHaveTextContent('Mejor personal en Cosechas: 770');
@@ -46,7 +46,7 @@ describe('resultado de partida con cuenta', () => {
 
   it('hace una sola consulta al terminar la partida', async () => {
     renderSnapshot('authenticated');
-    await screen.findByText('Ranking municipal (general):');
+    await screen.findByText('Ranking municipal (Cosechas):');
 
     expect(h.me).toHaveBeenCalledTimes(1);
   });

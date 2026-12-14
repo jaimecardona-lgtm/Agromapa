@@ -1,0 +1,92 @@
+{
+  "_comment": "Catálogo inicial de la biblioteca. Los materiales sin archivo real quedan en 'draft' y NO se muestran al público hasta cargar archivos autorizados.",
+  "resources": [
+    {
+      "slug": "hybrid-ai-architecture-agricultural-diversification-agrodiversity",
+      "title": "Hybrid AI Architecture for Agricultural Diversification: Deep Learning and Expert Systems Integration in the AgroDiversity Platform",
+      "description": "Artículo presentado en IEEE CONCAPAN XLIII (2025). Publicación externa de los autores citados; no es un producto de Raíces Conectadas. El texto completo se consulta en el sitio del editor mediante el DOI.",
+      "category": "scientific_article",
+      "authors": ["Jaime Andrés Cardona Montero", "Brandon Eduardo Tobar Sánchez", "Simena Dinas", "Alejandra María Rodríguez Guarín"],
+      "publication_year": 2025,
+      "venue": "IEEE CONCAPAN XLIII, 2025",
+      "doi": "10.1109/CONCAPAN66820.2025.11512437",
+      "tags": ["inteligencia artificial", "diversificación agrícola", "sistemas expertos", "publicación externa", "ieee"],
+      "status": "published"
+    },
+    {
+      "slug": "environmental-dimensions-of-artificial-intelligence-multifaceted-challenge",
+      "title": "The Environmental Dimensions of Artificial Intelligence: A Multifaceted Challenge",
+      "description": "Artículo presentado en IEEE CONCAPAN XLIII (2025). Publicación externa de los autores citados; no es un producto de Raíces Conectadas. El texto completo se consulta en el sitio del editor mediante el DOI.",
+      "category": "scientific_article",
+      "authors": ["Simena Dinas", "Jaime Andrés Cardona Montero", "Brandon Eduardo Tobar Sánchez", "Leidy Camila Cadena Vanegas", "Alejandra María Rodríguez Guarín"],
+      "publication_year": 2025,
+      "venue": "IEEE CONCAPAN XLIII, 2025",
+      "doi": "10.1109/CONCAPAN66820.2025.11512472",
+      "tags": ["inteligencia artificial", "medio ambiente", "sostenibilidad", "publicación externa", "ieee"],
+      "status": "published"
+    },
+    {
+      "slug": "introduccion-a-la-biodiversidad-territorial",
+      "title": "Introducción a la biodiversidad territorial",
+      "description": "Conceptos básicos sobre biodiversidad y su importancia en territorios rurales. Material en preparación: se publicará cuando exista el archivo autorizado.",
+      "category": "guide",
+      "authors": [],
+      "tags": ["biodiversidad", "territorio", "educación"],
+      "status": "draft"
+    },
+    {
+      "slug": "guia-de-cultivos-locales",
+      "title": "Guía de cultivos locales",
+      "description": "Referencia de cultivos regionales y sus características. Material en preparación: se publicará cuando exista el archivo autorizado.",
+      "category": "document",
+      "authors": [],
+      "tags": ["cultivos", "agricultura", "referencia"],
+      "status": "draft"
+    },
+    {
+      "slug": "manejo-responsable-de-residuos-agricolas",
+      "title": "Manejo responsable de residuos agrícolas",
+      "description": "Buenas prácticas para clasificar y tratar residuos agrícolas. Material en preparación: se publicará cuando exista el archivo autorizado.",
+      "category": "guide",
+      "authors": [],
+      "tags": ["residuos", "sostenibilidad", "buenas prácticas"],
+      "status": "draft"
+    },
+    {
+      "slug": "plantilla-de-planificacion-de-cultivos",
+      "title": "Plantilla de planificación de cultivos",
+      "description": "Formato descargable para planificar cultivos y producción. Material en preparación: se publicará cuando exista el archivo autorizado.",
+      "category": "template",
+      "authors": [],
+      "tags": ["planificación", "cultivos", "plantilla"],
+      "status": "draft"
+    },
+    {
+      "slug": "plantilla-de-registro-de-produccion",
+      "title": "Plantilla de registro de producción",
+      "description": "Formato descargable para llevar el registro de la producción. Material en preparación: se publicará cuando exista el archivo autorizado.",
+      "category": "template",
+      "authors": [],
+      "tags": ["producción", "registro", "plantilla"],
+      "status": "draft"
+    },
+    {
+      "slug": "video-tutorial-navegacion-territorial",
+      "title": "Video tutorial: navegación territorial",
+      "description": "Cómo explorar el mapa por departamentos y municipios. Material en preparación: se publicará cuando exista el video autorizado.",
+      "category": "video",
+      "authors": [],
+      "tags": ["tutorial", "mapa", "territorio"],
+      "status": "draft"
+    },
+    {
+      "slug": "video-tutorial-minijuego-cosechas",
+      "title": "Video tutorial: minijuego Cosechas",
+      "description": "Cómo jugar Cosechas y entender la clasificación. Material en preparación: se publicará cuando exista el video autorizado.",
+      "category": "video",
+      "authors": [],
+      "tags": ["tutorial", "cosechas", "juego"],
+      "status": "draft"
+    }
+  ]
+}

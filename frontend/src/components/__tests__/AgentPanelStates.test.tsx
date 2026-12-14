@@ -3,13 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentPanel } from '../AgentPanel';
 
-// Contrato real: api.agent.chat devuelve { data: { answer, sources, tools_used, context } }.
+// Contrato real: agentApi.chat devuelve { data: { answer, sources, tools_used, context } }.
 const h = vi.hoisted(() => ({ chat: vi.fn() }));
 
-vi.mock('@/services/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/services/api')>();
-  return { ...actual, api: { ...actual.api, agent: { chat: h.chat } } };
-});
+vi.mock('@/services/agent', () => ({ agentApi: { chat: h.chat } }));
 
 const UNAVAILABLE = 'El asistente no está disponible temporalmente. Puedes seguir explorando el mapa, Mercado y los recursos.';
 

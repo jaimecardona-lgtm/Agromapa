@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, defaultAuthValue, type AuthContextValue } from '@/auth/AuthContext';
@@ -118,54 +118,28 @@ describe('cultivos: imagen en la tarjeta y generación solo del productor', () =
     expect(within(cafe).queryByRole('button', { name: 'Generar imagen ilustrativa' })).not.toBeInTheDocument();
   });
 
-  it('cultivo sin imagen: placeholder y botón para generar', async () => {
+  it('OPS02: cultivo sin imagen muestra placeholder y NO ofrece generar con IA ni llama al endpoint', async () => {
     renderManagement();
     await openCropsTab();
 
     const platano = (await screen.findByText('Plátano')).closest('.item') as HTMLElement;
     expect(within(platano).queryByRole('img')).toBeNull();
-    expect(within(platano).getByRole('button', { name: 'Generar imagen ilustrativa' })).toBeInTheDocument();
+    expect(within(platano).queryByRole('button', { name: 'Generar imagen ilustrativa' })).not.toBeInTheDocument();
+    expect(h.operational.crops.illustration).not.toHaveBeenCalled();
   });
 
-  it('proveedor no configurado: mensaje claro y el cultivo sigue usable', async () => {
-    renderManagement();
-    await openCropsTab();
-
-    const platano = (await screen.findByText('Plátano')).closest('.item') as HTMLElement;
-    await userEvent.click(within(platano).getByRole('button', { name: 'Generar imagen ilustrativa' }));
-
-    expect(await screen.findByText('Generación de imágenes no configurada.')).toBeInTheDocument();
-    expect(h.operational.crops.illustration).toHaveBeenCalledWith('c2');
-    expect(screen.getByText('Plátano')).toBeInTheDocument();
-    expect(screen.getByText('Café')).toBeInTheDocument();
-  });
-
-  it('un error de red al generar no rompe la lista ni borra el cultivo', async () => {
-    h.operational.crops.illustration.mockRejectedValueOnce(new Error('network'));
-    renderManagement();
-    await openCropsTab();
-
-    const platano = (await screen.findByText('Plátano')).closest('.item') as HTMLElement;
-    await userEvent.click(within(platano).getByRole('button', { name: 'Generar imagen ilustrativa' }));
-
-    expect(await screen.findByText('No pudimos generar la imagen. Puedes intentarlo de nuevo.')).toBeInTheDocument();
-    expect(screen.getByText('Plátano')).toBeInTheDocument();
-    expect(h.operational.crops.list).toHaveBeenCalledTimes(1); // sin reintentos automáticos ni recarga
-  });
-
-  it('crear un cultivo dispara la imagen sin bloquear: el cultivo aparece aunque la imagen falle', async () => {
+  it('OPS02: crear un cultivo no dispara generación de imágenes y el cultivo aparece', async () => {
     h.operational.crops.create.mockResolvedValue({ data: crop('c9', 'Aguacate') });
     h.operational.crops.list
       .mockResolvedValueOnce({ data: [crop('c1', 'Café', { illustrative_image_url: CAFE_URL, illustrative_image_status: 'ready' })] })
       .mockResolvedValue({ data: [crop('c1', 'Café', { illustrative_image_url: CAFE_URL, illustrative_image_status: 'ready' }), crop('c9', 'Aguacate')] });
-    h.operational.crops.illustration.mockRejectedValueOnce(new Error('503'));
     renderManagement();
     await openCropsTab();
 
     await userEvent.type(screen.getByLabelText('Nombre del cultivo'), 'Aguacate');
     await userEvent.click(screen.getByRole('button', { name: 'Crear Cultivo' }));
 
-    await waitFor(() => expect(h.operational.crops.illustration).toHaveBeenCalledWith('c9'));
     expect(await screen.findByText('Aguacate')).toBeInTheDocument();
+    expect(h.operational.crops.illustration).not.toHaveBeenCalled();
   });
 });

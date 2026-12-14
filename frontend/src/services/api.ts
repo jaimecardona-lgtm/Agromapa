@@ -5,8 +5,14 @@ import { getAccessToken } from '@/auth/tokenStore';
 // Use same origin in production, localhost proxy in development
 const apiBase = import.meta.env.VITE_API_BASE_URL || '';
 
+const DEFAULT_TIMEOUT_MS = 30_000;
+// Mapa: la primera carga puede esperar a que el servidor precargue la geometría desde Supabase.
+const GEOMETRY_TIMEOUT_MS = 60_000;
+
 export const apiClient = axios.create({
   baseURL: apiBase,
+  // Nunca dejar una petición pendiente indefinidamente (spinners infinitos): al vencer, la UI muestra el error.
+  timeout: DEFAULT_TIMEOUT_MS,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -274,11 +280,19 @@ export const api = {
     check: () => apiClient.get<HealthStatus>('/api/health'),
   },
   territories: {
-    getDepartments: () =>
-      apiClient.get<{ count: number; data: GeoUnit[] }>('/api/territories/departments'),
-    getMunicipalities: (departmentCode: string) =>
+    // `geometry: false` omite el GeoJSON: listados y filtros (mercado, ranking) no lo necesitan.
+    getDepartments: (opts: { geometry?: boolean } = {}) =>
+      apiClient.get<{ count: number; data: GeoUnit[] }>('/api/territories/departments', {
+        params: opts.geometry === false ? { geometry: false } : undefined,
+        timeout: GEOMETRY_TIMEOUT_MS,
+      }),
+    getMunicipalities: (departmentCode: string, opts: { geometry?: boolean } = {}) =>
       apiClient.get<{ count: number; data: GeoUnit[] }>(
         `/api/territories/departments/${departmentCode}/municipalities`,
+        {
+          params: opts.geometry === false ? { geometry: false } : undefined,
+          timeout: GEOMETRY_TIMEOUT_MS,
+        },
       ),
     getMunicipality: (departmentCode: string, municipalityCode: string) =>
       apiClient.get<{ data: GeoUnit }>(
@@ -318,9 +332,6 @@ export const api = {
       list: (farmId: string) =>
         apiClient.get<FarmCropDetail[]>(`/api/operational/farms/${farmId}/crops`),
       get: (id: string) => apiClient.get<FarmCropDetail>(`/api/operational/farm-crops/${id}`),
-      /** Genera la imagen ilustrativa del cultivo (solo dueño). 503 si la generación no está configurada. */
-      illustration: (farmCropId: string) =>
-        apiClient.post<CropIllustrationResponse>(`/api/operational/farm-crops/${farmCropId}/illustration`),
       update: (id: string, update: Partial<FarmCropDetail>) =>
         apiClient.patch<FarmCropDetail>(`/api/operational/farm-crops/${id}`, update),
     },
@@ -347,9 +358,5 @@ export const api = {
   marketplace: {
     /** Perfil público por id de productor (registro de negocio, no user_id). 404 si no está disponible. */
     producer: (id: string) => apiClient.get<PublicProducerProfile>(`/api/marketplace/producers/${id}`),
-  },
-  agent: {
-    chat: (request: AgentChatRequest) =>
-      apiClient.post<AgentChatResponse>('/api/agent/chat', request),
   },
 };

@@ -1,35 +1,61 @@
+# Contexto de build de la imagen unificada (raíz del repositorio).
+
+# --- Secretos y entornos locales: nunca entran a la imagen ---
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/ngrok*.yml
+**/.ngrok*
+**/credentials*.json
+**/service-account*.json
+
+# --- Dependencias y entornos virtuales locales ---
+**/node_modules
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.coverage
+
+# --- Artefactos de build (se regeneran dentro de la imagen) ---
+**/dist
+**/build
+**/.vite
+**/coverage
+
+# --- Control de versiones, IDE y SO ---
 .git
 .gitignore
 .github
 .gitlab-ci.yml
 .vscode
 .idea
-*.swp
-*.swo
-*~
+.claude
+**/*.swp
+**/*.swo
+**/*~
 .DS_Store
+**/Thumbs.db
+**/*.log
 
-# Frontend
-frontend/node_modules
-frontend/dist
-frontend/.vite
-
-# Backend
-backend/__pycache__
-backend/.pytest_cache
-backend/.ruff_cache
-backend/venv
-backend/.venv
-
-# Environment files
-.env
-.env.local
-.env.*.local
-.env.production
-
-# IDE
-*.sublime-project
-*.sublime-workspace
-
-# OS
-Thumbs.db
+# --- No necesario en runtime ---
+backend/tests
+backend/scripts
+supabase
+docs
+*.md
+*.html
+docker-compose.yml
+compose*.yml
+Dockerfile
+backend/Dockerfile
+frontend/Dockerfile
+**/*.test.ts
+**/*.test.tsx
+frontend/tests

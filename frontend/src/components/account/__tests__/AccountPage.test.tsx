@@ -158,7 +158,7 @@ describe('AccountPage (/cuenta)', () => {
     expect(screen.queryByRole('heading', { name: 'Mis fincas' })).not.toBeInTheDocument();
     expect(h.identity.myFarms).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Explorar mercado' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Mis conversaciones' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Mis conversaciones' })).not.toBeInTheDocument();
     expect(screen.queryByText(/próximamente/)).not.toBeInTheDocument();
   });
 
@@ -169,7 +169,8 @@ describe('AccountPage (/cuenta)', () => {
     expect(screen.getByRole('heading', { name: 'Mi actividad productiva' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Mis cultivos' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Mis ofertas' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Mensajes recibidos' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Mensajes recibidos' })).not.toBeInTheDocument();
+    expect(h.conversations.list).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: 'Panel comprador' })).not.toBeInTheDocument();
   });
 

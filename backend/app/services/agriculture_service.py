@@ -3,6 +3,7 @@
 import logging
 from typing import Optional
 
+from app.core.ttl_cache import TTLCache
 from app.repositories.agriculture_repository import AgricultureRepository
 from app.repositories.geo_repository import GeoRepository
 
@@ -12,7 +13,23 @@ ag_repo = AgricultureRepository()
 geo_repo = GeoRepository()
 
 
+# EVA es un dato histórico público (mismo resultado para todos): se reutiliza una hora. Los
+# resultados vacíos/None no se cachean, así un fallo transitorio de Supabase no se queda guardado.
+_eva_cache = TTLCache(ttl_seconds=3600, stale_seconds=6 * 3600, max_entries=256)
+
+
+def clear_agriculture_cache() -> None:
+    _eva_cache.clear()
+
+
 async def get_municipality_agriculture(municipality_code: str, year: int) -> Optional[dict]:
+    """Estadísticas EVA de un municipio (con caché temporal; ver `_eva_cache`)."""
+    return await _eva_cache.get(
+        f"{municipality_code}:{year}", lambda: _load_municipality_agriculture(municipality_code, year)
+    )
+
+
+async def _load_municipality_agriculture(municipality_code: str, year: int) -> Optional[dict]:
     """Get agricultural statistics for a municipality with complete EVA dimensions."""
 
     municipality = await geo_repo.get_by_dane_code("municipality", municipality_code)

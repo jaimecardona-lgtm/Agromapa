@@ -1,8 +1,11 @@
 from app.core.config import Settings
 
 
-def test_settings_defaults():
-    settings = Settings()
+def test_settings_defaults(monkeypatch):
+    # Aislada: ni backend/.env ni variables del entorno alteran los valores por defecto.
+    for name in ("APP_NAME", "APP_ENV", "APP_DEBUG"):
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings(_env_file=None)
     assert settings.APP_NAME == "Raíces Conectadas API"
     assert settings.APP_ENV == "development"
     assert settings.APP_DEBUG is True

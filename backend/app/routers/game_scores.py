@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.auth import AuthUser, get_optional_user
+from app.core.scope import RESERVED_DETAIL
 from app.schemas.game_scores import (
     Difficulty,
     GameScoreCreate,
@@ -21,6 +22,7 @@ from app.services.game_scores_service import (
     DEFAULT_LEADERBOARD_LIMIT,
     MAX_HISTORY_LIMIT,
     MAX_LEADERBOARD_LIMIT,
+    GameNotAvailableError,
     get_leaderboard,
     get_player_best,
     get_player_history,
@@ -49,6 +51,8 @@ async def create_game_score(
     """Guarda una partida terminada. Invitado: user_id NULL. Con sesión válida: user_id del token."""
     try:
         return await save_score(payload, user_id=user.id if user else None)
+    except GameNotAvailableError:
+        raise HTTPException(status_code=403, detail=RESERVED_DETAIL)
     except Exception as exc:
         raise _unavailable(exc) from exc
 
@@ -62,6 +66,8 @@ async def read_leaderboard(
     """Top de partidas de un juego, opcionalmente filtrado por dificultad."""
     try:
         return await get_leaderboard(game_slug, difficulty, limit)
+    except GameNotAvailableError:
+        raise HTTPException(status_code=404, detail=RESERVED_DETAIL)
     except Exception as exc:
         raise _unavailable(exc) from exc
 
@@ -80,6 +86,8 @@ async def read_registered_leaderboard(
         return await get_registered_leaderboard(
             game_slug, difficulty, country_code, department_code, municipality_code, limit
         )
+    except GameNotAvailableError:
+        raise HTTPException(status_code=404, detail=RESERVED_DETAIL)
     except Exception as exc:
         raise _unavailable(exc) from exc
 

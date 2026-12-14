@@ -3,11 +3,13 @@
 import logging
 from typing import Optional
 
+from app.core.offload import offload_io
 from app.services.supabase_service import supabase_service
 
 logger = logging.getLogger(__name__)
 
 
+@offload_io
 class AgricultureRepository:
     """Repository for agricultural_stats table operations."""
 
@@ -42,9 +44,7 @@ class AgricultureRepository:
         if not supabase_service.is_configured():
             raise RuntimeError("Supabase not configured")
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         data = {
             "geo_unit_id": geo_unit_id,
@@ -102,9 +102,7 @@ class AgricultureRepository:
         if not supabase_service.is_configured():
             raise RuntimeError("Supabase not configured")
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         total_processed = 0
         total_created = 0
@@ -155,9 +153,7 @@ class AgricultureRepository:
         if not supabase_service.is_configured():
             return []
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = (
@@ -180,9 +176,7 @@ class AgricultureRepository:
         if not supabase_service.is_configured():
             return 0
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = (

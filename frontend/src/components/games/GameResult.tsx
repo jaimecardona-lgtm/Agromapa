@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { GameScorePayload } from '@/services/gameScores';
 import { useAuth } from '@/auth/AuthContext';
 import { AuthPrompt } from '../auth/AuthPrompt';
+import { RANKING_PATH, navigateTo } from '../public/publicRoutes';
 import { RankingSnapshot } from './RankingSnapshot';
 import { ScoreReport } from './ScoreReport';
 import '../styles/GameResult.css';
@@ -9,6 +10,13 @@ import '../styles/GameResult.css';
 export interface StatItem {
   label: string;
   value: string | number;
+  /** Emoji opcional que se muestra sobre el valor. */
+  icon?: string;
+}
+
+/** Números con separadores es-CO (1.250); los textos (p. ej. "x4") se muestran tal cual. */
+export function formatStatValue(value: string | number): string {
+  return typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('es-CO') : String(value);
 }
 
 export interface RatingBadge {
@@ -59,8 +67,8 @@ export function GameResult({
 
       <div className="result-score">
         <div className="score-display">
-          <span className="score-number">{score}</span>
-          {maxScore && <span className="score-max">/ {maxScore}</span>}
+          <span className="score-number">{formatStatValue(score)}</span>
+          {maxScore && <span className="score-max">/ {formatStatValue(maxScore)}</span>}
         </div>
         {maxScore && (
           <div className="score-percentage">
@@ -80,11 +88,16 @@ export function GameResult({
       )}
 
       {stats && stats.length > 0 && (
-        <div className="result-stats">
+        <div className="result-stats" role="list">
           {stats.map((stat, idx) => (
-            <div key={idx} className="stat-item">
+            <div key={idx} className="stat-item" role="listitem">
+              {stat.icon && (
+                <span className="stat-icon" aria-hidden="true">
+                  {stat.icon}
+                </span>
+              )}
+              <div className="stat-value">{formatStatValue(stat.value)}</div>
               <div className="stat-label">{stat.label}</div>
-              <div className="stat-value">{stat.value}</div>
             </div>
           ))}
         </div>
@@ -111,8 +124,13 @@ export function GameResult({
             🎚️ Cambiar dificultad
           </button>
         )}
+        {scoreReport && (
+          <button type="button" className="btn-ranking" onClick={() => navigateTo(RANKING_PATH)}>
+            🏆 Ver clasificación
+          </button>
+        )}
         <button className="btn-quit" onClick={onQuit}>
-          ← Volver
+          ← Volver a Aprende Jugando
         </button>
       </div>
     </div>

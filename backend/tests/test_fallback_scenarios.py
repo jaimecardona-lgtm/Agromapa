@@ -267,9 +267,37 @@ async def test_second_request_uses_fallback_model(fallback_enabled_client):
         fallback_enabled_client._make_request = original_make_request
 
 
-def test_fallback_disabled_no_retry():
-    """Test: when fallback disabled, client does not retry on fallback-eligible errors."""
-    from app.core.openrouter_client import openrouter_client
+@pytest.mark.asyncio
+async def test_fallback_disabled_no_retry(monkeypatch):
+    """Con CHAT_USE_FALLBACK=False el cliente no reintenta con el modelo de respaldo.
 
-    # Verify that current production config has fallback disabled
-    assert openrouter_client.use_fallback is False
+    Configuración aislada y determinista: no lee backend/.env (_env_file=None) ni
+    depende del valor por defecto de producción.
+    """
+    from app.core.config import Settings
+
+    test_settings = Settings(
+        _env_file=None,
+        OPENROUTER_ENABLED=True,
+        OPENROUTER_API_KEY="test-key",
+        CHAT_PRIMARY_LLM="google/gemma-3-4b-it:free",
+        CHAT_FALLBACK_LLM="openrouter/free",
+        CHAT_USE_FALLBACK=False,
+    )
+    monkeypatch.setattr("app.core.openrouter_client.settings", test_settings)
+    client = OpenRouterClient()
+    assert client.use_fallback is False
+
+    models_called = []
+
+    async def failing_request(model, messages, tools, tool_choice, temperature, top_p, max_tokens):
+        models_called.append(model)
+        response = httpx.Response(404, request=httpx.Request("POST", "https://x.test"), text="Model not found")
+        raise httpx.HTTPStatusError("404", request=response.request, response=response)
+
+    client._make_request = failing_request
+
+    with pytest.raises(httpx.HTTPStatusError):
+        await client.chat_completion(messages=[{"role": "user", "content": "test"}])
+
+    assert models_called == ["google/gemma-3-4b-it:free"]

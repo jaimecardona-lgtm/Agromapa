@@ -135,13 +135,22 @@ def test_public_display_name_never_falls_back_to_email():
 # ---------- ranking por alcance ----------
 
 
-async def test_national_general_ranking_orders_by_sum_and_shares_ties(scores_world):
-    response = await svc.get_ranking(scope="national", game="general")
+async def test_ops02_national_cosechas_ranking_uses_best_score_and_ignores_reserved_games(scores_world):
+    response = await svc.get_ranking(scope="national", game="cosechas")
 
     names = [(e.rank, e.display_name, e.score) for e in response.entries]
-    assert names[0] == (1, "Ana", 2490)
-    assert [entry.score for entry in response.entries][:2] == [2490, 900]
-    assert ("Carla" in [e.display_name for e in response.entries])
+    # Carla 900 primera; Ana y Beto empatan en 770 (Ana no suma los puntajes de juegos reservados).
+    assert names[0] == (1, "Carla", 900)
+    assert [entry.score for entry in response.entries][:3] == [900, 770, 770]
+    assert [entry.rank for entry in response.entries][:3] == [1, 2, 2]
+
+
+@pytest.mark.parametrize("game", ["general", "eco-puzzle", "cazadores-residuos"])
+async def test_ops02_rejects_general_and_reserved_game_rankings(scores_world, game):
+    with pytest.raises(svc.RankingRequestError) as info:
+        await svc.get_ranking(scope="national", game=game)
+    assert info.value.status_code == 404
+    assert scores_world.score_calls == 0
 
 
 async def test_single_game_ranking_shows_tie_at_the_same_rank(scores_world):
@@ -155,7 +164,7 @@ async def test_single_game_ranking_shows_tie_at_the_same_rank(scores_world):
 
 
 async def test_department_scope_only_includes_its_population(scores_world):
-    response = await svc.get_ranking(scope="department", game="general", department_code=VALLE)
+    response = await svc.get_ranking(scope="department", game="cosechas", department_code=VALLE)
 
     names = [entry.display_name for entry in response.entries]
     assert "Carla" not in names
@@ -172,23 +181,23 @@ async def test_municipality_scope_resolves_names_and_excludes_others(scores_worl
 
 async def test_scope_requires_its_territory_code(scores_world):
     with pytest.raises(svc.RankingRequestError) as department:
-        await svc.get_ranking(scope="department", game="general")
+        await svc.get_ranking(scope="department", game="cosechas")
     assert department.value.status_code == 422
 
     with pytest.raises(svc.RankingRequestError) as municipality:
-        await svc.get_ranking(scope="municipality", game="general")
+        await svc.get_ranking(scope="municipality", game="cosechas")
     assert municipality.value.status_code == 422
 
 
 async def test_unknown_territory_is_404_not_an_empty_ranking(scores_world):
     with pytest.raises(svc.RankingRequestError) as info:
-        await svc.get_ranking(scope="municipality", game="general", municipality_code="99999")
+        await svc.get_ranking(scope="municipality", game="cosechas", municipality_code="99999")
     assert info.value.status_code == 404
 
 
 async def test_empty_population_gives_a_valid_empty_structure(scores_world, monkeypatch):
     monkeypatch.setattr(svc, "repository", FakeRepo([]))
-    response = await svc.get_ranking(scope="municipality", game="general", municipality_code=YOTOCO)
+    response = await svc.get_ranking(scope="municipality", game="cosechas", municipality_code=YOTOCO)
 
     assert response.count == 0
     assert response.entries == []
@@ -213,7 +222,7 @@ async def test_email_as_display_name_is_replaced_in_the_ranking(scores_world):
 
 
 async def test_ranking_response_never_contains_user_ids_or_contact(scores_world):
-    response = await svc.get_ranking(scope="national", game="general")
+    response = await svc.get_ranking(scope="national", game="cosechas")
 
     text = response.model_dump_json()
     for user in USERS.values():
@@ -225,14 +234,15 @@ async def test_ranking_response_never_contains_user_ids_or_contact(scores_world)
 # ---------- /api/me/ranking ----------
 
 
-async def test_my_ranking_reports_best_general_and_positions(scores_world):
+async def test_my_ranking_reports_only_enabled_games_and_positions(scores_world):
     profile = USERS["ana"]
     response = await svc.get_my_ranking(UUID(profile["id"]), profile)
 
     assert response.has_scores is True
-    assert response.best == {"cosechas": 770, "eco-puzzle": 900, "cazadores-residuos": 820}
-    assert response.general == 2490
-    assert response.positions["national"].rank == 1
+    # OPS02: no se devuelven mejores puntajes de juegos reservados; el total es solo Cosechas.
+    assert response.best == {"cosechas": 770}
+    assert response.general == 770
+    assert response.positions["national"].rank == 2  # Carla (900) la supera solo en Cosechas
     assert response.positions["municipality"].rank == 1
     assert response.positions["municipality"].of == 3
     assert response.territory.municipality_name == "Yotoco"
@@ -256,7 +266,7 @@ async def test_my_ranking_without_scores_is_a_valid_empty_state(scores_world):
 
     assert response.has_scores is False
     assert response.general is None
-    assert response.best == {"cosechas": None, "eco-puzzle": None, "cazadores-residuos": None}
+    assert response.best == {"cosechas": None}
     assert response.positions == {"national": None, "department": None, "municipality": None}
 
 
@@ -264,7 +274,7 @@ async def test_my_ranking_reads_each_game_once_not_per_player(scores_world):
     profile = USERS["ana"]
     await svc.get_my_ranking(UUID(profile["id"]), profile)
 
-    assert scores_world.score_calls == 3  # un lote por juego, sin N+1
+    assert scores_world.score_calls == 1  # un lote por juego habilitado, sin N+1
     assert scores_world.profile_calls == 2  # departamento y municipio
 
 
@@ -277,6 +287,8 @@ def test_my_ranking_requires_a_session(monkeypatch):
 def test_public_rankings_endpoint_rejects_invalid_game_and_code():
     client = TestClient(app)
     assert client.get("/api/rankings?game=juego-falso").status_code == 422
+    assert client.get("/api/rankings?game=general").status_code == 404
+    assert client.get("/api/rankings?game=eco-puzzle").status_code == 404
     assert client.get("/api/rankings?scope=municipality&municipality_code=12").status_code == 422
     assert client.get("/api/rankings?limit=0").status_code == 422
 

@@ -20,6 +20,9 @@ from app.repositories.conversations_repository import ConversationsRepository
 from app.repositories.identity_repository import identity_repository
 from app.repositories.operational_repository import OperationalRepository
 
+RESERVED_FULL = "Funcionalidad reservada: fuera del alcance OPS02 (se ejecuta en la rama del producto completo)."
+pytestmark = pytest.mark.skip(reason=RESERVED_FULL)
+
 BUYER = uuid4()
 PRODUCER_USER = uuid4()  # productor con cuenta vinculada
 BOTH = uuid4()  # productor y comprador a la vez

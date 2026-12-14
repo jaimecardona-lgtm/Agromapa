@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, defaultAuthValue, type AuthContextValue } from '@/auth/AuthContext';
 import type { CurrentOffer } from '@/services/api';
-import { OfferDetailPage, ACTIVATE_BUYER_MESSAGE, ANONYMOUS_CONTACT_MESSAGE, NO_MESSAGING_MESSAGE } from '../OfferDetailPage';
+import { OfferDetailPage, NO_PUBLIC_CONTACT_MESSAGE } from '../OfferDetailPage';
 
 const h = vi.hoisted(() => ({
   api: {
@@ -11,19 +11,11 @@ const h = vi.hoisted(() => ({
       currentOffers: { get: vi.fn() },
     },
   },
-  conversations: {
-    create: vi.fn(),
-  },
 }));
 
 vi.mock('@/services/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/api')>();
   return { ...actual, api: h.api };
-});
-
-vi.mock('@/services/conversations', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/services/conversations')>();
-  return { ...actual, conversationsApi: h.conversations };
 });
 
 const BASE_OFFER: CurrentOffer = {
@@ -72,95 +64,37 @@ beforeEach(() => {
   window.history.pushState({}, '', '/mercado/oferta/offer-1');
 });
 
-describe('OfferDetailPage', () => {
-  it('a un anónimo le pide iniciar sesión como comprador con crear cuenta e iniciar sesión', async () => {
+describe('OfferDetailPage (OPS02: sin mensajería)', () => {
+  const buyer = { status: 'authenticated' as const, roles: ['buyer' as const], user: { id: 'u', email: 'x@example.com' } };
+
+  it.each([
+    ['anónimo', { status: 'anonymous' as const }],
+    ['comprador', buyer],
+    ['productor', { ...buyer, roles: ['producer' as const] }],
+  ])('%s: no hay botón para contactar por mensajería ni llamadas a conversaciones', async (_label, overrides) => {
+    renderOffer(BASE_OFFER, overrides);
+
+    await screen.findByText('Ana Pérez');
+    expect(screen.queryByRole('button', { name: 'Contactar productor' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Activar rol comprador' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/mensajería/i)).not.toBeInTheDocument();
+  });
+
+  it('muestra el contacto público autorizado y el acceso al perfil del productor', async () => {
     renderOffer(BASE_OFFER, { status: 'anonymous' });
 
-    expect(await screen.findByText(ANONYMOUS_CONTACT_MESSAGE)).toBeInTheDocument();
-    const cta = screen.getByRole('region', { name: 'Contactar al productor' });
-    expect(within(cta).getByRole('button', { name: 'Crear cuenta' })).toBeInTheDocument();
-    expect(within(cta).getByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
-    expect(within(cta).queryByRole('button', { name: 'Contactar productor' })).not.toBeInTheDocument();
-  });
-
-  it('a un autenticado sin rol comprador le ofrece activarlo', async () => {
-    const value = renderOffer(BASE_OFFER, {
-      status: 'authenticated',
-      roles: ['producer'],
-      user: { id: 'user-1', email: 'ana@example.com' },
-    });
-
-    expect(await screen.findByText(ACTIVATE_BUYER_MESSAGE)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Activar rol comprador' }));
-    expect(value.setRoleActive).toHaveBeenCalledWith('buyer', true);
-  });
-
-  it('un comprador inicia la conversación y pasa a /mensajes con el id devuelto', async () => {
-    h.conversations.create.mockResolvedValue({ data: { id: 'conv-99' } });
-    renderOffer(BASE_OFFER, {
-      status: 'authenticated',
-      roles: ['buyer'],
-      user: { id: 'user-1', email: 'compra@example.com' },
-    });
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Contactar productor' }));
-
-    await waitFor(() => expect(window.location.pathname).toBe('/mensajes'));
-    expect(window.location.search).toBe('?c=conv-99');
-    expect(h.conversations.create).toHaveBeenCalledWith('offer-1');
-  });
-
-  it('muestra el error del backend si no se puede iniciar la conversación', async () => {
-    h.conversations.create.mockRejectedValue({
-      response: { status: 409, data: { detail: 'Este productor aún no tiene una cuenta vinculada para mensajería interna.' } },
-    });
-    renderOffer(BASE_OFFER, { status: 'authenticated', roles: ['buyer'], user: { id: 'u', email: 'x@example.com' } });
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Contactar productor' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este productor aún no tiene una cuenta vinculada');
-  });
-
-  it('si el productor no tiene mensajería, muestra el aviso y el contacto público alternativo', async () => {
-    renderOffer(
-      { ...BASE_OFFER, messaging_available: false },
-      { status: 'authenticated', roles: ['buyer'], user: { id: 'u', email: 'x@example.com' } },
-    );
-
-    expect(await screen.findByText(NO_MESSAGING_MESSAGE)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Contactar productor' })).not.toBeInTheDocument();
-    expect(screen.getByText('Teléfono: 3001112233')).toBeInTheDocument();
+    expect(await screen.findByText('Teléfono: 3001112233')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver perfil del productor' })).toBeInTheDocument();
+    expect(screen.queryByText(NO_PUBLIC_CONTACT_MESSAGE)).not.toBeInTheDocument();
   });
 
   it('no renderiza email ni teléfono cuando el productor no hizo visible su contacto', async () => {
-    renderOffer(
-      { ...BASE_OFFER, producer_contact: null, messaging_available: false },
-      { status: 'anonymous' },
-    );
+    renderOffer({ ...BASE_OFFER, producer_contact: null }, { status: 'anonymous' });
 
-    await screen.findByText(NO_MESSAGING_MESSAGE);
+    expect(await screen.findByText(NO_PUBLIC_CONTACT_MESSAGE)).toBeInTheDocument();
     expect(screen.queryByText(/ventas@finca\.example/)).not.toBeInTheDocument();
     expect(screen.queryByText(/3001112233/)).not.toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Contacto público del productor' })).not.toBeInTheDocument();
-  });
-});
-
-describe('Contactar productor: retorno a la oferta original', () => {
-  it('anónimo entra desde otra ruta, crea cuenta comprador y vuelve a la oferta', async () => {
-    window.history.pushState({}, '', '/');
-    const signUp = vi.fn(async () => ({ ok: true as const }));
-    renderOffer(BASE_OFFER, { status: 'anonymous', signUp });
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Crear cuenta' }));
-    const dialog = screen.getByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Nombre'), 'Luis');
-    await userEvent.type(within(dialog).getByLabelText('Correo electrónico'), 'luis@example.com');
-    await userEvent.type(within(dialog).getByLabelText('Contraseña'), 'clave-segura-123');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear cuenta' }));
-
-    await waitFor(() => expect(signUp).toHaveBeenCalledWith(expect.objectContaining({ choice: 'buyer' })));
-    await waitFor(() => expect(window.location.pathname).toBe('/mercado/oferta/offer-1'));
-    expect(window.sessionStorage.getItem('raices-return-path')).toBeNull();
   });
 });
 

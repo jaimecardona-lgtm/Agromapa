@@ -8,6 +8,9 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.schemas.agent_schemas import AgentChatRequest, AgentContext
 
+RESERVED_FULL = "Funcionalidad reservada: fuera del alcance OPS02 (se ejecuta en la rama del producto completo)."
+pytestmark = pytest.mark.skip(reason=RESERVED_FULL)
+
 
 @pytest.fixture
 def client():

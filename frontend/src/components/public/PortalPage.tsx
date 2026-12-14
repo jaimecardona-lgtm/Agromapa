@@ -32,7 +32,7 @@ export function PortalPage() {
       <section className="portal-hero">
         <p className="portal-kicker">Juegos educativos</p>
         <h1>Aprende jugando</h1>
-        <p className="portal-lead">Biodiversidad, suelos, cultivos y residuos agrícolas en partidas cortas.</p>
+        <p className="portal-lead">Aprende sobre cultivos colombianos en partidas cortas.</p>
       </section>
 
       {onboarding ? (

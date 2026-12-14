@@ -59,8 +59,6 @@ type CropsState =
   | { status: 'success'; farmId: string; crops: FarmCropDetail[] }
   | { status: 'error'; farmId: string; message: string };
 
-type IllustrationState = Record<string, { status: 'pending' | 'none' | 'ready' | 'failed'; message?: string }>;
-
 export function OperationalManagement() {
   const [activeTab, setActiveTab] = useState<Tab>('producers');
   const { status, roles } = useAuth();
@@ -68,8 +66,6 @@ export function OperationalManagement() {
   const [farms, setFarms] = useState<Farm[]>([]);
   // Estado explícito de la lista de cultivos: una sola fuente de verdad, ligada a la finca que respondió.
   const [cropsState, setCropsState] = useState<CropsState>({ status: 'idle' });
-  // Generación de imagen ilustrativa por cultivo (una vez; sin reintentos automáticos).
-  const [illustrationState, setIllustrationState] = useState<IllustrationState>({});
   // Solo la última request emitida puede aplicar su respuesta (StrictMode y cambios rápidos).
   const cropsRequestRef = useRef(0);
   const selectedFarmIdRef = useRef<string | null>(null);
@@ -105,7 +101,6 @@ export function OperationalManagement() {
     area_ha: '',
   });
 
-  const [gpsState, setGpsState] = useState<'idle' | 'requesting' | 'success' | 'permission_denied' | 'unavailable' | 'error'>('idle');
 
   const [cropForm, setCropForm] = useState({
     crop_name: '',
@@ -267,40 +262,7 @@ export function OperationalManagement() {
     }
   }
 
-  // Farm operations
-  async function handleRequestGPS() {
-    if (!navigator.geolocation) {
-      setGpsState('unavailable');
-      setError('Geolocation not available in this browser');
-      return;
-    }
-
-    setGpsState('requesting');
-    setError(null);
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        setFarmForm((prev) => ({
-          ...prev,
-          latitude: latitude.toFixed(6),
-          longitude: longitude.toFixed(6),
-        }));
-        setGpsState('success');
-      },
-      (error) => {
-        if (error.code === 1) {
-          setGpsState('permission_denied');
-          setError('Permission denied. You can still enter coordinates manually.');
-        } else {
-          setGpsState('error');
-          setError(`GPS error: ${error.message}`);
-        }
-      },
-      { timeout: 10000, enableHighAccuracy: true }
-    );
-  }
-
+  // Farm operations (OPS02: las coordenadas se registran manualmente; sin captura GPS)
   async function handleCreateFarm(e: FormEvent) {
     e.preventDefault();
     if (!selectedProducer) {
@@ -330,31 +292,6 @@ export function OperationalManagement() {
   }
 
   // Crop operations
-  // Imagen ilustrativa por cultivo: no bloquea nada y no reintenta solo.
-  function startIllustration(farmCropId: string) {
-    setIllustrationState((current) => ({ ...current, [farmCropId]: { status: 'pending' } }));
-    api.operational.crops
-      .illustration(farmCropId)
-      .then((res) => {
-        setIllustrationState((current) => ({
-          ...current,
-          [farmCropId]: { status: res.data.status, message: res.data.message ?? undefined },
-        }));
-        // Solo recarga si la imagen cambió; un fallo no genera tráfico extra.
-        if (res.data.status === 'ready' && selectedFarmId) void loadCrops(selectedFarmId);
-      })
-      .catch((err: { response?: { status?: number } }) => {
-        const disabled = err.response?.status === 503;
-        setIllustrationState((current) => ({
-          ...current,
-          [farmCropId]: {
-            status: 'failed',
-            message: disabled ? 'Generación de imágenes no configurada.' : 'No pudimos generar la imagen. Puedes intentarlo de nuevo.',
-          },
-        }));
-      });
-  }
-
   async function handleCreateCrop(e: FormEvent) {
     e.preventDefault();
     if (!selectedFarm) {
@@ -370,13 +307,11 @@ export function OperationalManagement() {
 
     try {
       setLoading(true);
-      const created = await api.operational.crops.create(selectedFarm.id, {
+      await api.operational.crops.create(selectedFarm.id, {
         crop_name: cropName,
         area_hectares: cropForm.area_hectares ? parseFloat(cropForm.area_hectares) : undefined,
         description: cropForm.description,
       });
-      // La imagen ilustrativa arranca aparte: si falla, el cultivo ya está guardado y queda el placeholder.
-      startIllustration(created.data.id);
       // El formulario se limpia solo después de confirmar el guardado.
       setCropForm({ crop_name: '', area_hectares: '', description: '', variety: '' });
       setError(null);
@@ -534,26 +469,6 @@ export function OperationalManagement() {
                       required
                     />
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleRequestGPS}
-                    disabled={gpsState === 'requesting' || loading}
-                    style={{
-                      background: gpsState === 'success' ? '#2c5a2c' : '#666',
-                      color: 'white',
-                      padding: '8px',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: gpsState === 'requesting' ? 'wait' : 'pointer',
-                    }}
-                  >
-                    {gpsState === 'idle' && '📍 Usar mi ubicación'}
-                    {gpsState === 'requesting' && '⏳ Solicitando...'}
-                    {gpsState === 'success' && '✓ Ubicación obtenida'}
-                    {gpsState === 'permission_denied' && '✗ Permiso denegado'}
-                    {gpsState === 'unavailable' && '✗ No disponible'}
-                    {gpsState === 'error' && '✗ Error'}
-                  </button>
                   <input aria-label="Área (hectáreas)"
                     type="number"
                     placeholder="Área (hectáreas)"
@@ -678,24 +593,6 @@ export function OperationalManagement() {
                       >
                         <div className="crop-media">
                           <CropImage src={c.illustrative_image_url} cropName={c.crop_name} variant="card" />
-                          {c.illustrative_image_status !== 'ready' && (
-                            <button
-                              type="button"
-                              className="crop-illustration-action"
-                              disabled={illustrationState[c.id]?.status === 'pending'}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                startIllustration(c.id);
-                              }}
-                            >
-                              {illustrationState[c.id]?.status === 'pending' ? 'Generando imagen…' : 'Generar imagen ilustrativa'}
-                            </button>
-                          )}
-                          {illustrationState[c.id]?.message && (
-                            <p className="note" role="status">
-                              {illustrationState[c.id]?.message}
-                            </p>
-                          )}
                         </div>
                         <div className="item-header">
                           <strong>{c.crop_name.trim()}</strong>

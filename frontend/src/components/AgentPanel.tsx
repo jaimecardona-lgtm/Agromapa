@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { api } from '@/services/api';
+import { agentApi } from '@/services/agent';
 import './AgentPanel.css';
 
 interface Message {
@@ -133,7 +133,7 @@ export function AgentPanel({ municipalityCode, municipalityName, departmentCode 
         .slice(0, -1)
         .map(m => ({ role: m.role, content: m.content }));
 
-      const response = await api.agent.chat({
+      const response = await agentApi.chat({
         message: messageText,
         context: {
           department_code: departmentCode || undefined,

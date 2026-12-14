@@ -1,0 +1,18 @@
+{
+  "_comment": "Copia este archivo (sin el guion bajo inicial) para incorporar otra investigación o ponencia. Solo metadatos y DOI/enlace autorizado: NO subas PDFs restringidos sin permiso del titular de los derechos. Atribuye solo a los autores reales; no a Raíces Conectadas salvo que pertenezca al proyecto.",
+  "resources": [
+    {
+      "slug": "titulo-corto-en-minusculas-con-guiones",
+      "title": "Título original completo de la publicación",
+      "description": "Dónde se presentó, qué es y cómo consultarla. Indica si es publicación externa.",
+      "category": "scientific_article",
+      "authors": ["Nombre Apellido", "Nombre Apellido"],
+      "publication_year": 2026,
+      "venue": "Congreso o revista, año",
+      "doi": "10.xxxx/xxxxx",
+      "external_url": null,
+      "tags": ["tema", "publicación externa"],
+      "status": "draft"
+    }
+  ]
+}

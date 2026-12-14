@@ -14,6 +14,7 @@ import re
 from typing import Optional
 from uuid import UUID
 
+from app.core.scope import ENABLED_GAMES
 from app.repositories.game_scores_repository import GameScoresRepository
 from app.repositories.geo_repository import GeoRepository
 from app.schemas.rankings import (
@@ -26,7 +27,9 @@ from app.schemas.rankings import (
 
 logger = logging.getLogger(__name__)
 
-GAME_SLUGS = ("cosechas", "eco-puzzle", "cazadores-residuos")
+# OPS02: solo los juegos habilitados participan en rankings. El ranking "general" (suma de los
+# tres juegos) está reservado para el producto completo.
+GAME_SLUGS = ENABLED_GAMES
 GENERAL = "general"
 SCOPES = ("national", "department", "municipality")
 DEFAULT_DISPLAY_NAME = "Jugador"
@@ -101,16 +104,6 @@ def _ordered(scores: dict[str, int], created_by_user: dict[str, Optional[str]]) 
     return sorted(scores, key=lambda key: _sort_key(key, scores[key], created_by_user.get(key)))
 
 
-def _created_for_general(per_game: dict[str, dict[str, dict]]) -> dict[str, Optional[str]]:
-    created: dict[str, Optional[str]] = {}
-    for bests in per_game.values():
-        for user_key, best in bests.items():
-            value = str(best["created_at"])
-            if user_key not in created or value < (created[user_key] or ""):
-                created[user_key] = value
-    return created
-
-
 # ---------- acceso a datos + composición ----------
 
 
@@ -132,8 +125,10 @@ async def _territory_names(department_code: Optional[str], municipality_code: Op
 def validate_scope(scope: str, game: str, department_code: Optional[str], municipality_code: Optional[str]) -> None:
     if scope not in SCOPES:
         raise RankingRequestError(422, "scope debe ser national, department o municipality")
-    if game != GENERAL and game not in GAME_SLUGS:
-        raise RankingRequestError(422, "juego no válido")
+    if game == GENERAL:
+        raise RankingRequestError(404, "El ranking general no está disponible en esta versión")
+    if game not in GAME_SLUGS:
+        raise RankingRequestError(404, "Ranking no disponible en esta versión")
     if scope == "department" and not department_code:
         raise RankingRequestError(422, "department_code es obligatorio para scope=department")
     if scope == "municipality" and not municipality_code:
@@ -162,14 +157,9 @@ async def get_ranking(
         profiles = await repository.list_territory_profiles(department_code=dept, municipality_code=muni)
         population = [str(row["id"]) for row in profiles]
 
-    if game == GENERAL:
-        per_game = {slug: await _game_bests(slug, population) for slug in GAME_SLUGS}
-        scores = general_totals(per_game)
-        created = _created_for_general(per_game)
-    else:
-        bests = await _game_bests(game, population)
-        scores = {key: best["score"] for key, best in bests.items()}
-        created = {key: str(best["created_at"]) for key, best in bests.items()}
+    bests = await _game_bests(game, population)
+    scores = {key: best["score"] for key, best in bests.items()}
+    created = {key: str(best["created_at"]) for key, best in bests.items()}
 
     ranks = competition_ranks(scores)
     ordered = _ordered(scores, created)[: max(1, min(limit, 50))]

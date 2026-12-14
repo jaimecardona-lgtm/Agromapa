@@ -4,7 +4,8 @@ import { navigateTo } from '@/components/public/publicRoutes';
 import { formatQuantity } from '@/utils/units';
 import { formatPricePerUnit } from '@/utils/money';
 import { PublicShell } from './PublicShell';
-import { MARKETPLACE_PATH, offerPath } from './marketplaceRoutes';
+import { DemoBadge, cleanDemo, isDemoText } from './demo';
+import { MARKETPLACE_PATH, lastMarketPath, offerPath } from './marketplaceRoutes';
 import { formatDateOnly } from './formatters';
 import { CropImage } from '../operational/CropImage';
 import '../styles/ProducerProfile.css';
@@ -37,7 +38,14 @@ export function ProducerProfilePage({ producerId }: { producerId: string }) {
   }, [producerId]);
 
   return (
-    <PublicShell tag="Productor">
+    <PublicShell
+      tag="Productor"
+      crumbs={[
+        { label: 'Inicio', href: '/' },
+        { label: 'Mercado', href: lastMarketPath() },
+        { label: profile ? cleanDemo(profile.name) : 'Productor' },
+      ]}
+    >
       {state === 'loading' && <p className="auth-muted">Cargando perfil del productor…</p>}
       {state === 'not-found' && (
         <section className="producer-state" aria-live="polite">
@@ -70,8 +78,9 @@ function ProducerDetail({ profile }: { profile: PublicProducerProfile }) {
     <article className="producer-profile" aria-labelledby="producer-title">
       <header className="producer-header">
         <p className="producer-kicker">Productor</p>
+        {isDemoText(profile.name) && <DemoBadge />}
         <h1 id="producer-title">
-          {profile.name}
+          {cleanDemo(profile.name)}
           {profile.verified && <span className="market-badge">Verificado</span>}
         </h1>
         {territory && <p className="producer-territory">{territory}</p>}
@@ -131,7 +140,7 @@ function OfferTile({ offer }: { offer: PublicProducerOffer }) {
 
   return (
     <li className="producer-offer">
-      <article aria-label={`${offer.crop_name} en ${offer.farm_name}`}>
+      <article aria-label={`${offer.crop_name} en ${cleanDemo(offer.farm_name)}`}>
         <CropImage src={offer.crop_image_url} cropName={offer.crop_name} variant="thumb" />
         <h3>{offer.crop_name}</h3>
         <p className="market-quantity">{formatQuantity(offer.quantity, offer.unit)}</p>
@@ -144,7 +153,7 @@ function OfferTile({ offer }: { offer: PublicProducerOffer }) {
           )}
           <div>
             <dt>Finca</dt>
-            <dd>{offer.farm_name}</dd>
+            <dd>{cleanDemo(offer.farm_name)}</dd>
           </div>
           {offer.municipality_name && (
             <div>
@@ -171,11 +180,11 @@ function FarmTile({ farm, offersCount }: { farm: Farm; offersCount: number }) {
 
   return (
     <li className="producer-farm">
-      <article aria-label={`Finca ${farm.name}`}>
-        <h3>{farm.name}</h3>
+      <article aria-label={`Finca ${cleanDemo(farm.name)}`}>
+        <h3>{cleanDemo(farm.name)}</h3>
         {farm.municipality_name && <p className="auth-muted">{farm.municipality_name}</p>}
         {farm.crops && farm.crops.length > 0 ? (
-          <ul className="producer-farm-crops" aria-label={`Cultivos de ${farm.name}`}>
+          <ul className="producer-farm-crops" aria-label={`Cultivos de ${cleanDemo(farm.name)}`}>
             {farm.crops.map((crop, index) => (
               <li key={`${crop.name}-${index}`}>
                 {crop.name}

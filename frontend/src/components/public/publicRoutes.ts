@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GameSlug } from '@/services/gameScores';
+import { ENABLED_GAME_SLUGS } from '@/scope';
 
 // Enrutado mínimo para las rutas públicas de juegos. La app principal no usa
 // router: solo se distingue por pathname. Sin dependencias nuevas.
@@ -9,7 +10,7 @@ export const RANKING_PATH = '/juegos/ranking';
 
 export type PublicRoute = { kind: 'portal' } | { kind: 'ranking' } | { kind: 'game'; slug: GameSlug } | { kind: 'unknown' };
 
-const GAME_SLUGS: GameSlug[] = ['cosechas', 'eco-puzzle', 'cazadores-residuos'];
+const GAME_SLUGS: readonly string[] = ENABLED_GAME_SLUGS;
 
 export function isPublicGamesPath(pathname: string): boolean {
   return pathname === PORTAL_PATH || pathname === `${PORTAL_PATH}/` || pathname.startsWith(`${PORTAL_PATH}/`);

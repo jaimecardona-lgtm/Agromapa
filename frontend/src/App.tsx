@@ -4,11 +4,9 @@ import { MainNavigation, type ViewMode } from './components/MainNavigation';
 import { api, GeoUnit, AgriculturalData, Farm, HealthStatus, AgriculturalCrop } from '@/services/api';
 import { Map, groupCrops, getCropEmoji, GroupedCrop } from '@/components/Map';
 import { StatusPanel } from '@/components/StatusPanel';
-import { AgentPanel } from '@/components/AgentPanel';
 import { OperationalManagement } from '@/components/OperationalManagement';
 import { LearnGames } from '@/components/games/LearnGames';
 import { AccountMenu } from '@/components/auth/AccountMenu';
-import { EducationalResources } from '@/components/EducationalResources';
 import './App.css';
 
 type NavigationLevel = 'country' | 'department' | 'municipality';
@@ -27,21 +25,19 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [munSearchFilter, setMunSearchFilter] = useState('');
   const [expandedCrops, setExpandedCrops] = useState<Record<string, boolean>>({});
-  const [activeTab, setActiveTab] = useState<'info' | 'agent'>('info');
   const [viewMode, setViewMode] = useState<ViewMode>(() =>
     isProductiveViewRequested(window.location.search) ? 'operational' : 'map',
   );
 
   // Update URL when navigation state changes
-  const updateURL = useCallback((dept?: string, mun?: string, tab?: 'info' | 'agent') => {
+  const updateURL = useCallback((dept?: string, mun?: string) => {
     const params = new URLSearchParams();
     if (dept) params.set('department', dept);
     if (mun) params.set('municipality', mun);
-    if (tab && tab !== 'info') params.set('tab', tab);
 
     const queryString = params.toString();
     const newURL = queryString ? `${window.location.pathname}?${queryString}` : window.location.pathname;
-    window.history.pushState({ department: dept, municipality: mun, tab }, '', newURL);
+    window.history.pushState({ department: dept, municipality: mun }, '', newURL);
   }, []);
 
   // Restore state from URL
@@ -49,12 +45,6 @@ function App() {
     const params = new URLSearchParams(window.location.search);
     const deptCode = params.get('department');
     const munCode = params.get('municipality');
-    const tabParam = params.get('tab') as 'info' | 'agent' | null;
-
-    if (tabParam && tabParam === 'agent') {
-      setActiveTab('agent');
-    }
-
     if (!deptCode) {
       return;
     }
@@ -140,14 +130,13 @@ function App() {
   // Handle browser back/forward
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
-      const state = event.state as { department?: string; municipality?: string; tab?: 'info' | 'agent' } | null;
+      const state = event.state as { department?: string; municipality?: string } | null;
 
       if (!state || (!state.department && !state.municipality)) {
         // Back to country level
         setSelectedDepartment(null);
         setSelectedMunicipality(null);
         setCurrentLevel('country');
-        setActiveTab('info');
         return;
       }
 
@@ -166,9 +155,6 @@ function App() {
         }
       }
 
-      if (state.tab) {
-        setActiveTab(state.tab);
-      }
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -182,12 +168,11 @@ function App() {
     setFarms([]);
     setCurrentLevel('department');
     setMunSearchFilter('');
-    setActiveTab('info');
     setLoading(true);
     setError(null);
 
     // Update URL
-    updateURL(dept.dane_code, undefined, 'info');
+    updateURL(dept.dane_code);
 
     try {
       const res = await api.territories.getMunicipalities(dept.dane_code);
@@ -207,11 +192,10 @@ function App() {
     setCurrentLevel('municipality');
     setDataLoading(true);
     setExpandedCrops({});
-    setActiveTab('info');
 
     // Update URL
     if (selectedDepartment) {
-      updateURL(selectedDepartment.dane_code, mun.dane_code, 'info');
+      updateURL(selectedDepartment.dane_code, mun.dane_code);
     }
 
     try {
@@ -236,37 +220,17 @@ function App() {
       setAgriculturalData(null);
       setFarms([]);
       setExpandedCrops({});
-      setActiveTab('info');
-      // Update URL to department only
+        // Update URL to department only
       if (selectedDepartment) {
-        updateURL(selectedDepartment.dane_code, undefined, 'info');
+        updateURL(selectedDepartment.dane_code);
       }
     } else if (currentLevel === 'department') {
       setCurrentLevel('country');
       setSelectedDepartment(null);
       setMunicipalities([]);
       setMunSearchFilter('');
-      setActiveTab('info');
-      // Update URL to root
-      updateURL(undefined, undefined, 'info');
-    }
-  };
-
-  const handleTabChange = (tab: 'info' | 'agent') => {
-    setActiveTab(tab);
-    // Update URL with new tab (use replaceState to avoid filling history)
-    const params = new URLSearchParams(window.location.search);
-    if (selectedMunicipality && selectedDepartment) {
-      params.set('department', selectedDepartment.dane_code);
-      params.set('municipality', selectedMunicipality.dane_code);
-      if (tab !== 'info') {
-        params.set('tab', tab);
-      } else {
-        params.delete('tab');
-      }
-      const queryString = params.toString();
-      const newURL = queryString ? `${window.location.pathname}?${queryString}` : window.location.pathname;
-      window.history.replaceState({ department: selectedDepartment.dane_code, municipality: selectedMunicipality.dane_code, tab }, '', newURL);
+        // Update URL to root
+      updateURL();
     }
   };
 
@@ -434,27 +398,10 @@ function App() {
 
           {/* Side Panel */}
           <aside className="side-panel">
-            {/* 1. MUNICIPALITY SELECTED: TABS */}
+            {/* 1. MUNICIPALITY SELECTED */}
             {selectedMunicipality && (
               <>
-                {/* Tab Navigation */}
-                <div className="panel-tabs">
-                  <button
-                    className={`tab-btn ${activeTab === 'info' ? 'active' : ''}`}
-                    onClick={() => handleTabChange('info')}
-                  >
-                    📊 Información
-                  </button>
-                  <button
-                    className={`tab-btn ${activeTab === 'agent' ? 'active' : ''}`}
-                    onClick={() => handleTabChange('agent')}
-                  >
-                    🤖 Agente
-                  </button>
-                </div>
-
-                {/* TAB: INFORMACIÓN */}
-                {activeTab === 'info' && (
+                {/* Información territorial y agrícola (EVA 2024) */}
                   <>
                     {/* Pending Geometry Warning Banner */}
                     {isGeometryPending && (
@@ -666,21 +613,7 @@ function App() {
                       <StatusPanel health={health} loading={loading} />
                     </section>
                   </>
-                )}
 
-                {/* TAB: AGENTE - Always mounted, visibility controlled */}
-                <div
-                  className={`agent-panel-wrapper ${activeTab === 'agent' ? 'active' : 'hidden'}`}
-                  style={{
-                    display: activeTab === 'agent' ? 'flex' : 'none',
-                  }}
-                >
-                  <AgentPanel
-                    departmentCode={selectedDepartment?.dane_code}
-                    municipalityCode={selectedMunicipality.dane_code}
-                    municipalityName={selectedMunicipality.name}
-                  />
-                </div>
               </>
             )}
 
@@ -744,10 +677,6 @@ function App() {
         ) : viewMode === 'games' ? (
         <div className="games-container">
           <LearnGames />
-        </div>
-        ) : viewMode === 'resources' ? (
-        <div className="resources-container">
-          <EducationalResources />
         </div>
         ) : null}
       </main>

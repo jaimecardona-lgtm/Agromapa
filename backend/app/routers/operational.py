@@ -11,7 +11,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.auth import ROLE_PRODUCER, AuthUser, require_role, require_user
-from app.schemas.crop_images import CropIllustrationResponse
 from app.schemas.operational import (
     CurrentOfferListResponse,
     CurrentOfferResponse,
@@ -28,8 +27,6 @@ from app.schemas.operational import (
     ProductionOfferUpdate,
     PublicProducerResponse,
 )
-from app.services.crop_image_service import ImageGenerationDisabled, generate_for_crop
-from app.services.image_providers import DISABLED_MESSAGE
 from app.services.operational_service import (
     create_farm,
     create_farm_crop,
@@ -141,15 +138,6 @@ async def create_new_farm_crop(
         return await create_farm_crop(farm_id, crop, user)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-
-
-@router.post("/farm-crops/{farm_crop_id}/illustration", response_model=CropIllustrationResponse)
-async def generate_crop_illustration(farm_crop_id: UUID, user: AuthUser = ProducerUser):
-    """Imagen ilustrativa del cultivo (IA). Solo el dueño. Una vez ready no se regenera."""
-    try:
-        return await generate_for_crop(farm_crop_id, user)
-    except ImageGenerationDisabled:
-        raise HTTPException(status_code=503, detail=DISABLED_MESSAGE)
 
 
 @router.get("/farms/{farm_id}/crops", response_model=list[FarmCropResponse])

@@ -34,10 +34,13 @@ wheels/
 .pytest_cache/
 .coverage
 
-# Environment
+# Environment (secretos: nunca versionar; solo .env.example)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.local
+.ngrok*
+ngrok*.yml
 
 # IDE
 .vscode/
@@ -62,3 +65,9 @@ frontend/build/
 
 # Python virtual environment
 backend/.venv/
+backend/static/
+
+# Salidas locales de scripts de población (manifiestos con ids)
+backend/scripts/out/
+
+/supabase/.temp/

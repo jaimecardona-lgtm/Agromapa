@@ -212,10 +212,10 @@ export function CosechasGame({ onQuit }: { onQuit: () => void }) {
           },
         }}
         stats={[
-          { label: 'Cultivos Recolectados', value: state.cropsCollected },
-          { label: 'Obstáculos Golpeados', value: state.obstaclesHit },
-          { label: 'Escudos Usados', value: state.shieldsUsed },
-          { label: 'Mejor Combo', value: `x${state.bestCombo}` },
+          { icon: '🌾', label: 'Cultivos Recolectados', value: state.cropsCollected },
+          { icon: '💥', label: 'Obstáculos Golpeados', value: state.obstaclesHit },
+          { icon: '🛡️', label: 'Escudos Usados', value: state.shieldsUsed },
+          { icon: '🔥', label: 'Mejor Combo', value: `x${state.bestCombo}` },
         ]}
       />
     );

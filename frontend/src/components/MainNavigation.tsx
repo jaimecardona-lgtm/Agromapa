@@ -1,19 +1,26 @@
 import { MARKETPLACE_PATH } from './marketplace/marketplaceRoutes';
 import { navigateTo } from './public/publicRoutes';
+import { RESOURCES_PATH } from './resources/resourceRoutes';
+import '../styles/Brand.css';
 
-export type ViewMode = 'map' | 'operational' | 'games' | 'resources';
+export type ViewMode = 'map' | 'operational' | 'games';
 
 interface MainNavigationProps {
   viewMode: ViewMode;
   onChange: (mode: ViewMode) => void;
 }
 
-/** Navegación principal. Mercado es una ruta pública: explorar no exige sesión. */
+/**
+ * Navegación principal del explorador. Mercado y Recursos son rutas públicas propias (explorar no exige sesión);
+ * Mapa, Gestión productiva y Aprende jugando cambian la vista dentro de la misma página.
+ */
 export function MainNavigation({ viewMode, onChange }: MainNavigationProps) {
   return (
-    <div className="view-mode-toggle">
+    <nav className="view-mode-toggle" aria-label="Módulos de la plataforma">
       <button
+        type="button"
         className={`view-btn ${viewMode === 'map' ? 'active' : ''}`}
+        aria-pressed={viewMode === 'map'}
         onClick={() => onChange('map')}
         title="Ver mapa territorial"
       >
@@ -28,26 +35,31 @@ export function MainNavigation({ viewMode, onChange }: MainNavigationProps) {
         🛒 Mercado
       </button>
       <button
+        type="button"
         className={`view-btn ${viewMode === 'operational' ? 'active' : ''}`}
+        aria-pressed={viewMode === 'operational'}
         onClick={() => onChange('operational')}
         title="Gestionar productores, fincas y ofertas"
       >
         🌾 Gestión Productiva
       </button>
       <button
+        type="button"
         className={`view-btn ${viewMode === 'games' ? 'active' : ''}`}
+        aria-pressed={viewMode === 'games'}
         onClick={() => onChange('games')}
         title="Aprende jugando con minijuegos educativos"
       >
         🎮 Aprende Jugando
       </button>
       <button
-        className={`view-btn ${viewMode === 'resources' ? 'active' : ''}`}
-        onClick={() => onChange('resources')}
-        title="Accede a materiales educativos"
+        type="button"
+        className="view-btn"
+        onClick={() => navigateTo(RESOURCES_PATH)}
+        title="Biblioteca de recursos educativos"
       >
         📚 Recursos
       </button>
-    </div>
+    </nav>
   );
 }

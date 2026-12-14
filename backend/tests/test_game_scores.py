@@ -48,16 +48,17 @@ def cosechas_payload(**overrides):
 
 
 def stored_row(**overrides):
+    # OPS02: la partida almacenada por defecto es de Cosechas (el único juego habilitado).
     row = {
         "id": str(uuid4()),
         "player_alias": "Ana",
-        "game_slug": "eco-puzzle",
-        "difficulty": "basico",
+        "game_slug": "cosechas",
+        "difficulty": None,
         "score": 300,
-        "correct_answers": 3,
-        "wrong_answers": 2,
-        "best_streak": 2,
-        "lives_remaining": 1,
+        "correct_answers": None,
+        "wrong_answers": None,
+        "best_streak": None,
+        "lives_remaining": None,
         "duration_seconds": 60,
         "created_at": CREATED,
     }
@@ -84,11 +85,11 @@ def insert_mock():
 # ---------- Validación de payload ----------
 
 class TestScoreValidation:
-    def test_valid_quiz_score_is_created(self, client, insert_mock):
-        response = client.post("/api/games/scores", json=quiz_payload())
-        assert response.status_code == 201
-        assert response.json()["score"] == 300
-        insert_mock.assert_awaited_once()
+    @pytest.mark.parametrize("slug", ["eco-puzzle", "cazadores-residuos"])
+    def test_ops02_rejects_scores_of_reserved_games(self, client, insert_mock, slug):
+        response = client.post("/api/games/scores", json=quiz_payload(game_slug=slug))
+        assert response.status_code == 403
+        insert_mock.assert_not_awaited()
 
     def test_valid_cosechas_score_is_created_without_difficulty(self, client, insert_mock):
         response = client.post("/api/games/scores", json=cosechas_payload())
@@ -154,7 +155,7 @@ class TestScoreValidation:
 
 class TestAlias:
     def test_alias_is_trimmed_and_stored_as_plain_text(self, client, insert_mock):
-        response = client.post("/api/games/scores", json=quiz_payload(player_alias="  <b>Ana</b>   María  "))
+        response = client.post("/api/games/scores", json=cosechas_payload(player_alias="  <b>Ana</b>   María  "))
         assert response.status_code == 201
         stored = insert_mock.call_args.args[0]["player_alias"]
         assert "<" not in stored and ">" not in stored
@@ -178,19 +179,26 @@ class TestLeaderboard:
     def test_returns_ranked_entries_in_repository_order(self, client):
         rows = [stored_row(score=500, player_alias="A"), stored_row(score=400, player_alias="B")]
         with patch.object(game_scores_service.repository, "get_leaderboard", new=AsyncMock(return_value=rows)) as mock:
-            response = client.get("/api/games/leaderboard/eco-puzzle")
+            response = client.get("/api/games/leaderboard/cosechas")
         assert response.status_code == 200
         body = response.json()
         assert [e["rank"] for e in body["data"]] == [1, 2]
         assert [e["score"] for e in body["data"]] == [500, 400]
         assert body["limit"] == 10
-        mock.assert_awaited_once_with("eco-puzzle", None, 10)
+        mock.assert_awaited_once_with("cosechas", None, 10)
 
     def test_difficulty_filter_is_forwarded(self, client):
         with patch.object(game_scores_service.repository, "get_leaderboard", new=AsyncMock(return_value=[])) as mock:
-            response = client.get("/api/games/leaderboard/cazadores-residuos?difficulty=experto&limit=5")
+            response = client.get("/api/games/leaderboard/cosechas?difficulty=experto&limit=5")
         assert response.status_code == 200
-        mock.assert_awaited_once_with("cazadores-residuos", "experto", 5)
+        mock.assert_awaited_once_with("cosechas", "experto", 5)
+
+    @pytest.mark.parametrize("slug", ["eco-puzzle", "cazadores-residuos"])
+    def test_ops02_leaderboard_of_reserved_games_is_not_found(self, client, slug):
+        with patch.object(game_scores_service.repository, "get_leaderboard", new=AsyncMock(return_value=[])) as mock:
+            response = client.get(f"/api/games/leaderboard/{slug}")
+        assert response.status_code == 404
+        mock.assert_not_awaited()
 
     def test_invalid_difficulty_filter_is_rejected(self, client):
         response = client.get("/api/games/leaderboard/eco-puzzle?difficulty=facil")
@@ -231,7 +239,8 @@ class TestPlayerBest:
         assert response.status_code == 200
         best = response.json()["best"]
         assert best["cosechas"]["score"] == 320
-        assert best["eco-puzzle"]["difficulty"] == "experto"
+        # OPS02: el puntaje de un juego reservado nunca se devuelve, aunque exista en la base.
+        assert "eco-puzzle" not in best
         assert "cazadores-residuos" not in best
 
     def test_invalid_player_uuid_is_rejected(self, client):
@@ -241,11 +250,13 @@ class TestPlayerBest:
 
 class TestPlayerHistory:
     def test_history_returns_recent_scores(self, client):
-        rows = [stored_row(), stored_row(score=100)]
+        # La fila de un juego reservado (p. ej. creada desde el producto completo) se filtra.
+        rows = [stored_row(), stored_row(score=100), stored_row(game_slug="eco-puzzle", difficulty="basico")]
         with patch.object(game_scores_service.repository, "get_player_scores", new=AsyncMock(return_value=rows)) as mock:
             response = client.get(f"/api/games/player/{PLAYER}/history")
         assert response.status_code == 200
         assert response.json()["count"] == 2
+        assert {row["game_slug"] for row in response.json()["data"]} == {"cosechas"}
         player_arg, limit_arg = mock.call_args.args
         assert str(player_arg) == PLAYER
         assert limit_arg == 20

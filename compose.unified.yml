@@ -1,0 +1,60 @@
+# Compose unificado: UN servicio, UN contenedor, UN puerto interno (10000).
+# FastAPI sirve la API (/api) y el frontend React (SPA) desde el mismo origen.
+# Supabase es EXTERNO: este archivo no levanta base de datos ni ejecuta migraciones.
+#
+# Una misma imagen y un mismo archivo sirven para las dos versiones; solo cambian variables:
+#
+#   OPS02 (esta rama, puerto 10000):
+#     docker compose -f compose.unified.yml up -d --build
+#
+#   FULL  (producto completo, puerto 10001, construido desde la rama completa):
+#     HOST_PORT=10001 APP_VARIANT=full docker compose -p raices-full -f compose.unified.yml up -d --build
+#
+# Variables (shell o archivo .env de la RAÍZ; nunca versionado):
+#   HOST_PORT                 puerto local publicado en 127.0.0.1 (por defecto 10000)
+#   APP_VARIANT               etiqueta de la variante: ops02 | full (nombre de imagen y contenedor)
+#   VITE_SUPABASE_URL         pública, se incrusta en el build del frontend
+#   VITE_SUPABASE_ANON_KEY    pública (anon), se incrusta en el build del frontend
+#   PUBLIC_ORIGIN             origen público https (p. ej. el dominio de ngrok) si se necesita CORS cruzado
+#   BACKEND_ENV_FILE          archivo con secretos de runtime (por defecto ./backend/.env)
+#
+# Secretos de runtime (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SECRET_KEY, OPENROUTER_*) viven SOLO en
+# BACKEND_ENV_FILE. No hay ningún valor literal en este archivo.
+
+name: raices-${APP_VARIANT:-ops02}
+
+services:
+  app:
+    image: raices-conectadas:${APP_VARIANT:-ops02}
+    container_name: raices-${APP_VARIANT:-ops02}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Solo claves PÚBLICAS. El frontend llama a /api en el mismo dominio (sin VITE_API_BASE_URL).
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    env_file:
+      - path: ${BACKEND_ENV_FILE:-./backend/.env}
+        required: false
+    environment:
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      API_V1_PREFIX: /api
+      # Mismo origen: el navegador no hace peticiones CORS. Se deja el origen local/público por claridad.
+      FRONTEND_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost:${HOST_PORT:-10000}}
+      OPENROUTER_ENABLED: ${OPENROUTER_ENABLED:-false}
+    ports:
+      # Solo loopback: el acceso externo es a través de ngrok, nunca por la red local.
+      - '127.0.0.1:${HOST_PORT:-10000}:10000'
+    # El HEALTHCHECK está definido en la imagen (GET /api/health).
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0

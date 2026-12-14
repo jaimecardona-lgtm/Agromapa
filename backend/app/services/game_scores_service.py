@@ -4,6 +4,7 @@ import logging
 from typing import Optional
 from uuid import UUID
 
+from app.core.scope import ENABLED_GAMES, is_game_enabled
 from app.repositories.game_scores_repository import GameScoresRepository
 from app.schemas.game_scores import (
     BestScoreEntry,
@@ -29,8 +30,21 @@ MAX_REGISTERED_CANDIDATES = 500
 DEFAULT_DISPLAY_NAME = "Usuario"
 
 
+class GameNotAvailableError(Exception):
+    """El juego existe en el producto completo pero no está habilitado en esta publicación."""
+
+
+def ensure_game_enabled(game_slug: str) -> None:
+    if not is_game_enabled(game_slug):
+        raise GameNotAvailableError(game_slug)
+
+
 async def save_score(payload: GameScoreCreate, user_id: Optional[UUID] = None) -> GameScoreRecord:
-    """Guarda una partida validada. user_id llega del token validado, nunca del payload."""
+    """Guarda una partida validada. user_id llega del token validado, nunca del payload.
+
+    OPS02: solo se guardan puntajes de los juegos habilitados (Cosechas).
+    """
+    ensure_game_enabled(payload.game_slug)
     data = {
         "player_id": str(payload.player_id),
         "user_id": str(user_id) if user_id else None,
@@ -55,6 +69,7 @@ async def get_leaderboard(
     limit: int = DEFAULT_LEADERBOARD_LIMIT,
 ) -> LeaderboardResponse:
     """Top de partidas: score DESC, desempate created_at ASC."""
+    ensure_game_enabled(game_slug)
     limit = max(1, min(limit, MAX_LEADERBOARD_LIMIT))
     rows = await repository.get_leaderboard(game_slug, difficulty, limit)
     entries = [
@@ -83,7 +98,7 @@ async def get_player_best(player_id: UUID) -> PlayerBestResponse:
     best: dict[str, BestScoreEntry] = {}
     for row in rows:
         slug = row["game_slug"]
-        if slug not in best:
+        if slug in ENABLED_GAMES and slug not in best:
             best[slug] = BestScoreEntry(
                 score=row["score"],
                 difficulty=row.get("difficulty"),
@@ -96,7 +111,7 @@ async def get_player_history(player_id: UUID, limit: int = MAX_HISTORY_LIMIT) ->
     """Partidas recientes del jugador (máximo 20)."""
     limit = max(1, min(limit, MAX_HISTORY_LIMIT))
     rows = await repository.get_player_scores(player_id, limit)
-    records = [GameScoreRecord(**row) for row in rows]
+    records = [GameScoreRecord(**row) for row in rows if row.get("game_slug") in ENABLED_GAMES]
     return PlayerHistoryResponse(player_id=player_id, count=len(records), data=records)
 
 
@@ -113,6 +128,7 @@ async def get_registered_leaderboard(
     El territorio se resuelve en la base (perfiles) antes de leer partidas: no hay tope de filas previo.
     Solo expone display_name y códigos territoriales.
     """
+    ensure_game_enabled(game_slug)
     limit = max(1, min(limit, MAX_LEADERBOARD_LIMIT))
     population = None
     if department_code or municipality_code:

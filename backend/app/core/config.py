@@ -41,9 +41,24 @@ class Settings(BaseSettings):
     IMAGE_STORAGE_BUCKET: str = "crop-illustrations"
     IMAGE_MAX_BYTES: int = 3_000_000
 
+    # Biblioteca educativa (bucket privado; archivos solo por URL firmada emitida por el backend).
+    RESOURCES_BUCKET: str = "educational-resources"
+    RESOURCE_SIGNED_URL_SECONDS: int = 1800
+    RESOURCE_UPLOAD_URL_SECONDS: int = 7200
+    # Dominios (y subdominios) permitidos para enlaces externos de recursos. El servidor NUNCA los descarga.
+    RESOURCE_ALLOWED_LINK_DOMAINS: str = (
+        "doi.org,ieeexplore.ieee.org,ieee.org,youtube.com,youtu.be,vimeo.com,scholar.google.com,"
+        "gov.co,edu.co,fao.org,un.org,cgiar.org,scielo.org,sciencedirect.com,springer.com,nature.com,"
+        "arxiv.org,researchgate.net,orcid.org"
+    )
+
     class Config:
         env_file = ".env"
         case_sensitive = True
+
+    @property
+    def resource_allowed_link_domains(self) -> list[str]:
+        return [d.strip().lower() for d in self.RESOURCE_ALLOWED_LINK_DOMAINS.split(",") if d.strip()]
 
     @property
     def get_cors_origins(self) -> list[str]:

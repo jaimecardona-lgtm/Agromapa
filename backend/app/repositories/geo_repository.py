@@ -3,11 +3,13 @@
 import logging
 from typing import Optional
 
+from app.core.offload import offload_io
 from app.services.supabase_service import supabase_service
 
 logger = logging.getLogger(__name__)
 
 
+@offload_io
 class GeoRepository:
     """Repository for geo_units table operations."""
 
@@ -27,9 +29,7 @@ class GeoRepository:
         if not supabase_service.is_configured():
             raise RuntimeError("Supabase not configured")
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = client.rpc(
@@ -58,9 +58,7 @@ class GeoRepository:
         if not supabase_service.is_configured():
             return []
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = client.table("geo_units_api").select("*").eq("level", "department").execute()
@@ -76,9 +74,7 @@ class GeoRepository:
         if not supabase_service.is_configured():
             return []
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             # First get the department
@@ -112,15 +108,52 @@ class GeoRepository:
             logger.error(f"Failed to get municipalities: {str(e)}")
             return []
 
+    # ---- Lecturas para la API pública (listado liviano + geometría por lotes) ----
+
+    async def list_units(
+        self, level: str, parent_id: Optional[str] = None, department_code: Optional[str] = None
+    ) -> list[dict]:
+        """Unidades de un nivel SIN geometría (rápido). Falla con excepción para no cachear vacíos."""
+
+        if not supabase_service.is_configured():
+            return []
+
+        client = supabase_service.get_client()
+        if department_code is not None:
+            dept = (
+                client.table("geo_units_api")
+                .select("id")
+                .eq("level", "department")
+                .eq("dane_code", department_code)
+                .limit(1)
+                .execute()
+            )
+            if not dept.data:
+                return []
+            parent_id = dept.data[0]["id"]
+
+        query = client.table("geo_units_api").select(
+            "id,level,dane_code,name,parent_id,parent_name,centroid_geojson"
+        ).eq("level", level)
+        if parent_id:
+            query = query.eq("parent_id", parent_id)
+        return query.execute().data or []
+
+    async def get_units_by_ids(self, ids: list[str]) -> list[dict]:
+        """Filas completas (con geometría) de un lote de ids."""
+
+        if not ids or not supabase_service.is_configured():
+            return []
+        client = supabase_service.get_client()
+        return client.table("geo_units_api").select("*").in_("id", ids).execute().data or []
+
     async def get_by_dane_code(self, level: str, dane_code: str) -> Optional[dict]:
         """Get geo unit by level and DANE code."""
 
         if not supabase_service.is_configured():
             return None
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = (
@@ -151,9 +184,7 @@ class GeoRepository:
         if not supabase_service.is_configured():
             return []
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
         all_results = []
         page_size = 1000
 
@@ -204,9 +235,7 @@ class GeoRepository:
         if not supabase_service.is_configured():
             return 0
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = client.table("geo_units").select("id", count="exact").eq("level", level).execute()

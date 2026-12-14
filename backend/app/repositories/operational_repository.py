@@ -4,6 +4,7 @@ import logging
 from typing import Optional
 from uuid import UUID
 
+from app.core.offload import offload_io
 from app.services.supabase_service import supabase_service
 
 logger = logging.getLogger(__name__)
@@ -17,6 +18,7 @@ PUBLIC_OFFER_COLUMNS = (
 )
 
 
+@offload_io
 class OperationalRepository:
     """Repository for operational model: producers, farms, crops, offers."""
 
@@ -24,9 +26,7 @@ class OperationalRepository:
         """Get Supabase client."""
         if not supabase_service.is_configured():
             raise RuntimeError("Supabase not configured")
-        from supabase import create_client
-
-        return create_client(supabase_service.url, supabase_service.key)
+        return supabase_service.get_client()
 
     # ========== PRODUCERS ==========
 

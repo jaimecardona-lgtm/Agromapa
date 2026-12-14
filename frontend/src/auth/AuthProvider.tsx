@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { authConfigured, supabase } from '@/services/supabase';
 import { errorDetail, identityApi, type BusinessRole, type MeResponse } from '@/services/identity';
 import { getStoredPlayerId, resetPlayerId } from '@/services/gameScores';
+import { ACCOUNT_PATH } from './authRoutes';
 import { setAccessToken } from './tokenStore';
 import { rolesForChoice } from './roles';
 import {
@@ -164,7 +165,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
       password,
-      options: { data: { display_name: displayName.trim() } },
+      options: {
+        data: { display_name: displayName.trim() },
+        // El correo de confirmación regresa al dominio desde el que se registró el usuario
+        // (localhost, ngrok o producción). Debe estar en los Redirect URLs de Supabase Auth.
+        emailRedirectTo: `${window.location.origin}${ACCOUNT_PATH}`,
+      },
     });
 
     if (error) {

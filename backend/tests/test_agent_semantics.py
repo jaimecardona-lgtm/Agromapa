@@ -364,6 +364,7 @@ def agent_enabled(monkeypatch):
     monkeypatch.setattr(agent_service.openrouter_client, "is_configured", lambda: True)
 
 
+@pytest.mark.skip(reason="Funcionalidad reservada: fuera del alcance OPS02 (se ejecuta en la rama del producto completo).")
 def test_caso10_openrouter_timeout_is_controlled_504_without_retry(monkeypatch, agent_enabled):
     calls = []
 
@@ -381,6 +382,7 @@ def test_caso10_openrouter_timeout_is_controlled_504_without_retry(monkeypatch, 
     assert len(calls) == 1
 
 
+@pytest.mark.skip(reason="Funcionalidad reservada: fuera del alcance OPS02 (se ejecuta en la rama del producto completo).")
 def test_openrouter_unavailable_is_502_with_a_clear_message(monkeypatch, agent_enabled):
     async def unavailable(*args, **kwargs):
         request = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
@@ -395,6 +397,7 @@ def test_openrouter_unavailable_is_502_with_a_clear_message(monkeypatch, agent_e
     assert "explorando el mapa, Mercado y los recursos" in response.json()["detail"]
 
 
+@pytest.mark.skip(reason="Funcionalidad reservada: fuera del alcance OPS02 (se ejecuta en la rama del producto completo).")
 def test_agent_is_503_when_disabled_without_calling_the_model(monkeypatch):
     monkeypatch.setattr(settings, "OPENROUTER_ENABLED", False)
     response = TestClient(app).post("/api/agent/chat", json={"message": "hola", "context": {}})

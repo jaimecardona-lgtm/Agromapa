@@ -234,6 +234,7 @@ async def test_disabled_provider_is_explicit_and_changes_nothing(owner_ok, repo,
     assert repo.crop["illustrative_image_status"] == "none"
 
 
+@pytest.mark.skip(reason="Funcionalidad reservada: fuera del alcance OPS02 (se ejecuta en la rama del producto completo).")
 async def test_endpoint_maps_disabled_provider_to_503(monkeypatch):
     async def disabled(farm_crop_id, user):
         raise svc.ImageGenerationDisabled()

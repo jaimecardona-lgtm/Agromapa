@@ -46,7 +46,7 @@ export function RankingSnapshot({ gameSlug, score }: { gameSlug: GameSlug; score
           </p>
           {municipal ? (
             <p>
-              Ranking municipal (general): <strong>#{municipal.rank} de {municipal.of}</strong>
+              Ranking municipal (Cosechas): <strong>#{municipal.rank} de {municipal.of}</strong>
             </p>
           ) : mine.missing_territory.includes('municipality') ? (
             <p>Completa tu municipio en Mi cuenta para participar en el ranking municipal.</p>

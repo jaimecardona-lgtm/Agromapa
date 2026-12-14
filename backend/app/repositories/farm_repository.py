@@ -3,11 +3,13 @@
 import logging
 from typing import Optional
 
+from app.core.offload import offload_io
 from app.services.supabase_service import supabase_service
 
 logger = logging.getLogger(__name__)
 
 
+@offload_io
 class FarmRepository:
     """Repository for farms table operations."""
 
@@ -29,9 +31,7 @@ class FarmRepository:
         if not supabase_service.is_configured():
             raise RuntimeError("Supabase not configured")
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         data = {
             "name": name,
@@ -61,9 +61,7 @@ class FarmRepository:
         if not supabase_service.is_configured():
             return []
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = (
@@ -85,9 +83,7 @@ class FarmRepository:
         if not supabase_service.is_configured():
             return None
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = client.table("farms").select("*").eq("id", farm_id).single().execute()
@@ -103,9 +99,7 @@ class FarmRepository:
         if not supabase_service.is_configured():
             return 0
 
-        from supabase import create_client
-
-        client = create_client(supabase_service.url, supabase_service.key)
+        client = supabase_service.get_client()
 
         try:
             response = (

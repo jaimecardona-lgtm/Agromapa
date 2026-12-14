@@ -26,25 +26,25 @@ afterEach(() => {
 });
 
 describe('rutas públicas', () => {
-  it('reconoce el portal y los tres juegos', () => {
+  it('OPS02: reconoce el portal y solo el juego Cosechas', () => {
     expect(parsePublicRoute('/juegos')).toEqual({ kind: 'portal' });
     expect(parsePublicRoute('/juegos/')).toEqual({ kind: 'portal' });
     expect(parsePublicRoute('/juegos/cosechas')).toEqual({ kind: 'game', slug: 'cosechas' });
-    expect(parsePublicRoute('/juegos/eco-puzzle')).toEqual({ kind: 'game', slug: 'eco-puzzle' });
-    expect(parsePublicRoute('/juegos/cazadores-residuos')).toEqual({ kind: 'game', slug: 'cazadores-residuos' });
+    expect(parsePublicRoute('/juegos/eco-puzzle')).toEqual({ kind: 'unknown' });
+    expect(parsePublicRoute('/juegos/cazadores-residuos')).toEqual({ kind: 'unknown' });
     expect(parsePublicRoute('/juegos/otro')).toEqual({ kind: 'unknown' });
     expect(gamePath('cosechas')).toBe('/juegos/cosechas');
   });
 });
 
 describe('portal /juegos', () => {
-  it('muestra la marca y las tres tarjetas de juego', () => {
+  it('muestra la marca y solo la tarjeta de Cosechas', () => {
     render(<PublicGamesApp />);
-    expect(screen.getByText('RAÍCES CONECTADAS')).toBeInTheDocument();
+    expect(screen.getByLabelText('Raíces Conectadas, ir al inicio')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Cosechas' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Eco-Puzzle de Conexiones' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Cazadores de Residuos' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Jugar' })).toHaveLength(3);
+    expect(screen.queryByRole('heading', { name: 'Eco-Puzzle de Conexiones' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Cazadores de Residuos' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Jugar' })).toHaveLength(1);
   });
 
   it('no muestra navegación administrativa ni el mapa', () => {
@@ -131,10 +131,11 @@ describe('rutas directas', () => {
     expect(screen.getByRole('link', { name: '← Portal de juegos' })).toBeInTheDocument();
   });
 
-  it('abre el eco-puzzle con selector de dificultad', () => {
+  it('OPS02: la ruta directa de un juego reservado vuelve al portal sin errores', async () => {
     setPath('/juegos/eco-puzzle');
     render(<PublicGamesApp />);
-    expect(screen.getByText('Selecciona tu nivel de dificultad')).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/juegos'));
+    expect(screen.queryByText('Selecciona tu nivel de dificultad')).not.toBeInTheDocument();
   });
 
   it('una ruta /juegos/... desconocida vuelve al portal', async () => {

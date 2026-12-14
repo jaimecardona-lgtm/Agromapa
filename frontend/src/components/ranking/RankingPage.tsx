@@ -12,7 +12,8 @@ import {
 } from '@/services/rankings';
 import '../styles/Ranking.css';
 
-const GAMES: RankingGame[] = ['general', 'cosechas', 'eco-puzzle', 'cazadores-residuos'];
+// OPS02: solo el ranking de Cosechas. El ranking general de los tres juegos está reservado.
+const GAMES: RankingGame[] = ['cosechas'];
 const MEDALS = ['🥇', '🥈', '🥉'];
 const LIMIT = 20;
 
@@ -21,7 +22,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 /** Ranking público de juegos educativos. Sin premios ni puntos canjeables. */
 export function RankingPage() {
   const { status } = useAuth();
-  const [game, setGame] = useState<RankingGame>('general');
+  const [game, setGame] = useState<RankingGame>('cosechas');
   const [scope, setScope] = useState<RankingScope>('national');
   const [departmentCode, setDepartmentCode] = useState('');
   const [municipalityCode, setMunicipalityCode] = useState('');
@@ -35,7 +36,7 @@ export function RankingPage() {
   useEffect(() => {
     let cancelled = false;
     api.territories
-      .getDepartments()
+      .getDepartments({ geometry: false })
       .then((res) => {
         if (!cancelled) setDepartments(res.data.data ?? []);
       })
@@ -54,7 +55,7 @@ export function RankingPage() {
     }
     let cancelled = false;
     api.territories
-      .getMunicipalities(departmentCode)
+      .getMunicipalities(departmentCode, { geometry: false })
       .then((res) => {
         if (!cancelled) setMunicipalities(res.data.data ?? []);
       })
@@ -259,11 +260,11 @@ function scopeLabel(ranking: RankingResponse, departmentName: (code: string | nu
 }
 
 function MyPosition({ mine, game }: { mine: MyRankingResponse; game: RankingGame }) {
-  const best = game === 'general' ? mine.general : (mine.best[game] ?? null);
+  const best = game === 'general' ? null : (mine.best[game] ?? null);
   return (
     <section className="ranking-mine" aria-labelledby="ranking-mine-title">
       <h2 id="ranking-mine-title">Tu posición</h2>
-      <p className="ranking-note">Posiciones del ranking general.</p>
+      <p className="ranking-note">Posiciones en el ranking de Cosechas.</p>
       {!mine.has_scores && <p>Juega una partida para aparecer en el ranking.</p>}
       {mine.has_scores && (
         <>

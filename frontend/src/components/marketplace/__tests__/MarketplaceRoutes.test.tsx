@@ -116,11 +116,11 @@ describe('rutas de productor y filtros de URL', () => {
     window.history.replaceState({}, '', `/mercado?farm=${VILLA}`);
     render(<MarketplacePage />);
 
-    expect(await screen.findByText('Café')).toBeInTheDocument();
-    expect(screen.queryByText('Yuca')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Café' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Yuca' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Mostrando ofertas de una finca.');
     await userEvent.click(screen.getByRole('button', { name: 'Quitar filtro' }));
-    await waitFor(() => expect(screen.getByText('Yuca')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Yuca' })).toBeInTheDocument());
     expect(window.location.search).toBe('');
   });
 
@@ -128,8 +128,8 @@ describe('rutas de productor y filtros de URL', () => {
     window.history.replaceState({}, '', '/mercado?producer=p2');
     render(<MarketplacePage />);
 
-    expect(await screen.findByText('Yuca')).toBeInTheDocument();
-    expect(screen.queryByText('Café')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Yuca' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Café' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Mostrando ofertas de un productor.');
   });
 });

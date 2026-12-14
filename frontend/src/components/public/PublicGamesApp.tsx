@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { findGame } from '../games/catalog';
 import type { GameSlug } from '@/services/gameScores';
-import { AccountMenu } from '../auth/AccountMenu';
+import { SiteHeader } from '../shell/SiteHeader';
 import { PortalPage } from './PortalPage';
 import { RankingPage } from '../ranking/RankingPage';
 import { PORTAL_PATH, navigateTo, parsePublicRoute, usePathname } from './publicRoutes';
@@ -22,23 +22,7 @@ export function PublicGamesApp() {
 
   return (
     <div className="public-games">
-      <header className="public-header">
-        <a
-          className="public-brand"
-          href={PORTAL_PATH}
-          onClick={(event) => {
-            event.preventDefault();
-            navigateTo(PORTAL_PATH);
-          }}
-        >
-          <span className="public-brand-name">RAÍCES CONECTADAS</span>
-          <span className="public-brand-tag">Aprende jugando</span>
-        </a>
-        <div className="public-header-actions">
-          <a className="public-platform-link" href="/">Plataforma</a>
-          <AccountMenu />
-        </div>
-      </header>
+      <SiteHeader active="games" tag="Aprende jugando" />
 
       {route.kind === 'game' ? <GameStage slug={route.slug} /> : route.kind === 'ranking' ? <RankingPage /> : <PortalPage />}
     </div>

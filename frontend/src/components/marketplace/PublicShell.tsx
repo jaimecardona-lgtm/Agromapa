@@ -1,58 +1,25 @@
 import type { ReactNode } from 'react';
-import { useAuth } from '@/auth/AuthContext';
-import { AccountMenu } from '@/components/auth/AccountMenu';
-import { navigateTo } from '@/components/public/publicRoutes';
-import { MARKETPLACE_PATH, MESSAGES_PATH } from './marketplaceRoutes';
+import { Breadcrumbs, type Crumb } from '@/components/shell/Breadcrumbs';
+import { SiteHeader, type SiteSection } from '@/components/shell/SiteHeader';
+import '../../styles/Brand.css';
 import '../styles/Marketplace.css';
 
 interface PublicShellProps {
+  /** Texto secundario bajo el nombre (sección actual). */
   tag: string;
   children: ReactNode;
+  active?: SiteSection;
+  /** Migas de pan; la última (sin href) es la página actual. */
+  crumbs?: Crumb[];
 }
 
-/** Cabecera común de /mercado, /mercado/oferta/{id} y /mensajes. */
-export function PublicShell({ tag, children }: PublicShellProps) {
-  const { status } = useAuth();
-
+/** Cabecera + migas comunes de /mercado, /mercado/oferta/{id}, /productores/{id} y /cuenta. */
+export function PublicShell({ tag, children, active = 'market', crumbs }: PublicShellProps) {
   return (
-    <div className="market-page">
-      <header className="public-header market-header">
-        <a
-          className="public-brand"
-          href="/"
-          onClick={(event) => {
-            event.preventDefault();
-            navigateTo('/');
-          }}
-        >
-          <span className="public-brand-name">RAÍCES CONECTADAS</span>
-          <span className="public-brand-tag">{tag}</span>
-        </a>
-        <nav className="market-nav" aria-label="Secciones">
-          <a
-            href={MARKETPLACE_PATH}
-            onClick={(event) => {
-              event.preventDefault();
-              navigateTo(MARKETPLACE_PATH);
-            }}
-          >
-            Mercado
-          </a>
-          {status === 'authenticated' && (
-            <a
-              href={MESSAGES_PATH}
-              onClick={(event) => {
-                event.preventDefault();
-                navigateTo(MESSAGES_PATH);
-              }}
-            >
-              Mensajes
-            </a>
-          )}
-        </nav>
-        <AccountMenu />
-      </header>
-      <main className="market-main">{children}</main>
+    <div className="rc-page market-page">
+      <SiteHeader active={active} tag={tag} />
+      {crumbs && <Breadcrumbs items={crumbs} />}
+      <main className="rc-main market-main">{children}</main>
     </div>
   );
 }

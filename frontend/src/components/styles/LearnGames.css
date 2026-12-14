@@ -116,3 +116,32 @@
 .standalone-link:hover {
   text-decoration: underline;
 }
+
+/* Botón de Ranking: antes sin estilos (botón HTML predeterminado). Mismo lenguaje visual que el resto de la plataforma. */
+.learn-ranking-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid #2f6b4f;
+  background: #fff;
+  color: #1f4a37;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.learn-ranking-link:hover {
+  background: #2f6b4f;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(24, 39, 31, 0.15);
+}
+.learn-ranking-link:focus-visible {
+  outline: 3px solid rgba(74, 138, 147, 0.55);
+  outline-offset: 2px;
+}

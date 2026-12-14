@@ -168,8 +168,8 @@ describe('/cuenta: actividad productiva con datos reales', () => {
     rankingMe.me.mockResolvedValueOnce({
       data: {
         has_scores: true,
-        best: { cosechas: 770, 'eco-puzzle': 900, 'cazadores-residuos': 820 },
-        general: 2490,
+        best: { cosechas: 770 },
+        general: 770,
         territory: { department_code: '76', department_name: 'Valle del Cauca', municipality_code: '76890', municipality_name: 'Yotoco' },
         positions: { national: { rank: 102, of: 400 }, department: { rank: 18, of: 90 }, municipality: { rank: 3, of: 12 } },
         missing_territory: [],
@@ -179,7 +179,8 @@ describe('/cuenta: actividad productiva con datos reales', () => {
 
     const progress = await screen.findByRole('region', { name: 'Mi progreso' });
     expect(within(progress).getByRole('list', { name: 'Mejores puntajes' })).toHaveTextContent('Cosechas: 770');
-    expect(within(progress).getByRole('list', { name: 'Mejores puntajes' })).toHaveTextContent('Puntaje general: 2490');
+    expect(within(progress).getByRole('list', { name: 'Mejores puntajes' })).not.toHaveTextContent('Puntaje general');
+    expect(within(progress).getByRole('list', { name: 'Mejores puntajes' })).not.toHaveTextContent('Eco-Puzzle');
     const positions = within(progress).getByRole('list', { name: 'Mis posiciones' });
     expect(positions).toHaveTextContent('Municipio: #3 de 12');
     expect(positions).toHaveTextContent('Departamento: #18 de 90');

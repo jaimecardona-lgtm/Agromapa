@@ -23,7 +23,7 @@ vi.mock('@/services/api', async (importOriginal) => {
 
 const NATIONAL = {
   scope: 'national',
-  game: 'general',
+  game: 'cosechas',
   territory: { department_code: null, department_name: null, municipality_code: null, municipality_name: null },
   count: 4,
   entries: [
@@ -57,8 +57,8 @@ beforeEach(() => {
   h.me.mockResolvedValue({
     data: {
       has_scores: true,
-      best: { cosechas: 770, 'eco-puzzle': 900, 'cazadores-residuos': 820 },
-      general: 2490,
+      best: { cosechas: 770 },
+      general: 770,
       territory: { department_code: '76', department_name: 'Valle del Cauca', municipality_code: '76890', municipality_name: 'Yotoco' },
       positions: {
         national: { rank: 102, of: 400 },
@@ -86,23 +86,22 @@ describe('ranking público', () => {
     expect(rows[0]).toHaveTextContent('2490');
   });
 
-  it('pide el ranking general de Colombia por defecto', async () => {
+  it('OPS02: pide el ranking de Cosechas de Colombia por defecto (nunca general)', async () => {
     renderRanking();
     await screen.findByText('Ana');
 
-    expect(h.get).toHaveBeenCalledWith(expect.objectContaining({ scope: 'national', game: 'general' }));
+    expect(h.get).toHaveBeenCalledWith(expect.objectContaining({ scope: 'national', game: 'cosechas' }));
+    expect(h.get).not.toHaveBeenCalledWith(expect.objectContaining({ game: 'general' }));
   });
 
-  it('las pestañas cambian el juego consultado', async () => {
+  it('OPS02: solo existe la pestaña de Cosechas', async () => {
     renderRanking();
     await screen.findByText('Ana');
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Cosechas' }));
-
-    await waitFor(() => expect(h.get).toHaveBeenLastCalledWith(expect.objectContaining({ game: 'cosechas' })));
     expect(screen.getByRole('tab', { name: 'Cosechas' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Cazadores de Residuos' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Eco-Puzzle' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Cazadores de Residuos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Eco-Puzzle' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'General' })).not.toBeInTheDocument();
   });
 
   it('estado vacío sin inventar posiciones', async () => {

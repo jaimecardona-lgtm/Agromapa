@@ -46,7 +46,7 @@ describe('rutas públicas sin sesión', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
-    expect(screen.getByText('RAÍCES CONECTADAS')).toBeInTheDocument();
+    expect(screen.getByLabelText('Raíces Conectadas, ir al inicio')).toBeInTheDocument();
   });
 });
 

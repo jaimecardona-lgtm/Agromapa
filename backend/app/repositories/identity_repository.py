@@ -8,11 +8,14 @@ import logging
 from typing import Optional
 from uuid import UUID
 
+from app.core.offload import offload_io
+from app.core.scope import ENABLED_GAMES
 from app.services.supabase_service import supabase_service
 
 logger = logging.getLogger(__name__)
 
 
+@offload_io
 class IdentityRepository:
     """Acceso a profiles, user_roles, producer_profiles, buyer_profiles y guest_score_claims."""
 
@@ -193,6 +196,7 @@ class IdentityRepository:
             .table("game_scores")
             .update({"user_id": str(user_id)})
             .eq("player_id", str(player_id))
+            .in_("game_slug", list(ENABLED_GAMES))
             .is_("user_id", "null")
             .execute()
         )
@@ -207,6 +211,7 @@ class IdentityRepository:
                 "best_streak,lives_remaining,duration_seconds,created_at"
             )
             .eq("user_id", str(user_id))
+            .in_("game_slug", list(ENABLED_GAMES))
             .order("created_at", desc=True)
             .limit(limit)
             .execute()
